@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { authService } from '@/features/auth/services/auth.service';
 import type {
   UserIdentity,
   UserSchoolProfile,
@@ -30,36 +31,67 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    try {
-      const storedToken = localStorage.getItem('classtrack_token');
-      const storedUser = localStorage.getItem('classtrack_user');
-      const storedActiveProfile = localStorage.getItem('classtrack_profile');
-      const storedProfiles = localStorage.getItem('classtrack_profiles');
+    let isMounted = true;
+    const restoreSession = async () => {
+      try {
+        localStorage.removeItem('classtrack_token');
+        const isDemoMode = localStorage.getItem('classtrack_demo_mode') === '1';
+        const storedUser = localStorage.getItem('classtrack_user');
+        const storedActiveProfile = localStorage.getItem('classtrack_profile');
+        const storedProfiles = localStorage.getItem('classtrack_profiles');
 
-      if (storedToken && storedUser) {
-        setToken(storedToken);
-        setUser(JSON.parse(storedUser));
-        if (storedActiveProfile) setActiveProfile(JSON.parse(storedActiveProfile));
-        if (storedProfiles) setAvailableProfiles(JSON.parse(storedProfiles));
+        if (storedUser) {
+          if (isMounted) {
+            setUser(JSON.parse(storedUser));
+            if (storedActiveProfile) setActiveProfile(JSON.parse(storedActiveProfile));
+            if (storedProfiles) setAvailableProfiles(JSON.parse(storedProfiles));
+          }
+
+          if (!isDemoMode) {
+            await authService.getProfile();
+          }
+        }
+      } catch (e) {
+        console.error('Error restaurando sesión:', e);
+        if (isMounted) {
+          setUser(null);
+          setActiveProfile(null);
+          setAvailableProfiles([]);
+        }
+        localStorage.removeItem('classtrack_demo_mode');
+        localStorage.removeItem('classtrack_user');
+        localStorage.removeItem('classtrack_profile');
+        localStorage.removeItem('classtrack_profiles');
+      } finally {
+        if (isMounted) setIsLoading(false);
       }
-    } catch (e) {
-      console.error('Error restaurando sesión:', e);
-      localStorage.clear();
-    } finally {
-      setIsLoading(false);
-    }
+    };
+
+    void restoreSession();
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const login = (data: LoginResponseDto) => {
-    setToken(data.accessToken);
+    const isMockDemo = Boolean(data.accessToken?.startsWith('mock_'));
+    if (isMockDemo) {
+      localStorage.setItem('classtrack_demo_mode', '1');
+    } else {
+      localStorage.removeItem('classtrack_demo_mode');
+    }
+
+    setToken(null);
     setUser(data.user);
     setActiveProfile(data.activeProfile);
     setAvailableProfiles(data.availableProfiles || []);
 
-    localStorage.setItem('classtrack_token', data.accessToken);
+    localStorage.removeItem('classtrack_token');
     localStorage.setItem('classtrack_user', JSON.stringify(data.user));
     if (data.activeProfile) {
       localStorage.setItem('classtrack_profile', JSON.stringify(data.activeProfile));
+    } else {
+      localStorage.removeItem('classtrack_profile');
     }
     if (data.availableProfiles) {
       localStorage.setItem('classtrack_profiles', JSON.stringify(data.availableProfiles));
@@ -74,11 +106,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = () => {
+    const isDemoMode = localStorage.getItem('classtrack_demo_mode') === '1';
+    if (!isDemoMode) {
+      void authService.logout().catch(() => {});
+    }
     setToken(null);
     setUser(null);
     setActiveProfile(null);
     setAvailableProfiles([]);
     localStorage.removeItem('classtrack_token');
+    localStorage.removeItem('classtrack_demo_mode');
     localStorage.removeItem('classtrack_user');
     localStorage.removeItem('classtrack_profile');
     localStorage.removeItem('classtrack_profiles');
@@ -88,7 +125,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const hasRole = (roles: Role[]): boolean => {
     if (!user) return false;
-    if (user.isGlobalAdmin) return true;
+    if (user.isGlobalAdmin) return roles.includes('general_admin');
     if (!activeProfile) return false;
     return roles.includes(activeProfile.role);
   };
@@ -102,7 +139,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         activeProfile,
         availableProfiles,
         token,
-        isAuthenticated: Boolean(token && user),
+        isAuthenticated: Boolean(user),
         isLoading,
         login,
         switchProfile,

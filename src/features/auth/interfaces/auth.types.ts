@@ -19,7 +19,7 @@ export interface UserSchoolProfile {
 }
 
 export interface LoginResponseDto {
-  accessToken: string;
+  accessToken?: string;
   user: UserIdentity;
   activeProfile: UserSchoolProfile | null;
   availableProfiles: UserSchoolProfile[];
