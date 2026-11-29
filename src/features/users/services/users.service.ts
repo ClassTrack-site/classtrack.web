@@ -4,6 +4,9 @@ import type {
   UserListResponse,
   QueryUserParams,
   CreateUserPayload,
+  CreateUserResponse,
+  UpdateUserPayload,
+  RetireUserPayload,
 } from '../interfaces/users.types';
 
 export const usersService = {
@@ -17,23 +20,28 @@ export const usersService = {
     return response.data;
   },
 
-  async createUser(payload: CreateUserPayload): Promise<UserItem> {
-    const response = await apiClient.post<UserItem>('/users', payload);
+  async createUser(payload: CreateUserPayload): Promise<CreateUserResponse> {
+    const response = await apiClient.post<CreateUserResponse>('/users', payload);
     return response.data;
   },
 
-  async retireUser(id: string): Promise<{ message: string }> {
-    const response = await apiClient.patch(`/users/${id}/retire`);
+  async updateUser(id: string, payload: UpdateUserPayload): Promise<UserItem> {
+    const response = await apiClient.patch<UserItem>(`/users/${id}`, payload);
+    return response.data;
+  },
+
+  async retireUser(id: string, payload?: RetireUserPayload): Promise<{ message: string }> {
+    const response = await apiClient.patch<{ message: string }>(`/users/${id}/retire`, payload ?? {});
     return response.data;
   },
 
   async reactivateUser(id: string): Promise<{ message: string }> {
-    const response = await apiClient.patch(`/users/${id}/reactivate`);
+    const response = await apiClient.patch<{ message: string }>(`/users/${id}/reactivate`);
     return response.data;
   },
 
   async resendActivation(id: string): Promise<{ message: string }> {
-    const response = await apiClient.post(`/users/${id}/resend-activation`);
+    const response = await apiClient.post<{ message: string }>(`/users/${id}/resend-activation`);
     return response.data;
   },
 };

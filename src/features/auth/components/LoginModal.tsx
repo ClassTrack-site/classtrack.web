@@ -1,7 +1,5 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/shared/context/AuthContext';
-import { authService } from '../services/auth.service';
 import {
   Button,
   Input,
@@ -11,7 +9,7 @@ import {
   InsetItem,
 } from '@/shared/components/ui';
 import { Mail, Lock, LogIn, AlertCircle, School } from 'lucide-react';
-import type { LoginResponseDto, UserSchoolProfile } from '../interfaces/auth.types';
+import { useAuthLogin } from '../hooks/useAuthLogin';
 
 interface LoginModalProps {
   isOpen: boolean;
@@ -20,69 +18,19 @@ interface LoginModalProps {
 
 export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
   const navigate = useNavigate();
-  const { login } = useAuth();
-
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  // Selector condicional para multi-tenancy si el usuario pertenece a más de 1 colegio
-  const [pendingLoginData, setPendingLoginData] = useState<LoginResponseDto | null>(null);
-  const [isSchoolModalOpen, setIsSchoolModalOpen] = useState(false);
-
-  const handleSuccessfulLogin = (data: LoginResponseDto, selectedProfile?: UserSchoolProfile) => {
-    const finalData = {
-      ...data,
-      activeProfile: selectedProfile || data.activeProfile,
-    };
-    login(finalData);
-    onClose();
-
-    // Redirección según rol institucional asignado en el token JWT
-    if (finalData.user.isGlobalAdmin) {
-      navigate('/admin/dashboard', { replace: true });
-    } else if (finalData.activeProfile?.role === 'teacher') {
-      navigate('/teacher/today', { replace: true });
-    } else if (finalData.activeProfile?.role === 'school_admin') {
-      navigate('/dashboard', { replace: true });
-    } else if (finalData.activeProfile?.role === 'student') {
-      navigate('/student/schedule', { replace: true });
-    } else {
-      navigate('/dashboard', { replace: true });
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim() || !password) {
-      setErrorMessage('Por favor ingresa tu correo y contraseña.');
-      return;
-    }
-
-    try {
-      setIsLoading(true);
-      setErrorMessage(null);
-      const data = await authService.login({ email, password });
-
-      // Si el usuario pertenece a varios colegios y no tiene colegio asignado por defecto
-      if (!data.activeProfile && data.availableProfiles?.length > 1) {
-        setPendingLoginData(data);
-        setIsSchoolModalOpen(true);
-        setIsLoading(false);
-        return;
-      }
-
-      handleSuccessfulLogin(data);
-    } catch (err: any) {
-      const msg =
-        err.response?.data?.message ||
-        'Credenciales inválidas o servicio no disponible. Verifica tus datos de acceso.';
-      setErrorMessage(typeof msg === 'string' ? msg : 'Error de autenticación.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const {
+    email,
+    setEmail,
+    password,
+    setPassword,
+    isLoading,
+    errorMessage,
+    pendingLoginData,
+    isSchoolModalOpen,
+    setIsSchoolModalOpen,
+    handleSuccessfulLogin,
+    handleSubmit,
+  } = useAuthLogin({ onSuccess: onClose });
 
   return (
     <>
@@ -105,7 +53,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
           <form onSubmit={handleSubmit} className="space-y-3.5">
             {errorMessage && (
               <div className="p-3 bg-rose-50 border border-rose-200/60 rounded-2xl flex items-start gap-2.5 text-xs text-rose-700 animate-in fade-in duration-150">
-                <AlertCircle className="h-4 w-4 shrink-0 text-[#DC2626] mt-0.5" />
+                <AlertCircle className="h-4 w-4 shrink-0 text-danger mt-0.5" />
                 <span>{errorMessage}</span>
               </div>
             )}
@@ -139,7 +87,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
                     onClose();
                     navigate('/forgot-password');
                   }}
-                  className="text-xs font-semibold text-[#0EA5E9] hover:underline cursor-pointer"
+                  className="text-xs font-semibold text-primary hover:underline cursor-pointer"
                 >
                   ¿Olvidaste tu contraseña?
                 </button>

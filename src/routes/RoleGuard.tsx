@@ -1,7 +1,7 @@
 import React from 'react';
 import { Navigate } from 'react-router-dom';
-import { useAuth } from '@/shared/context/AuthContext';
-import type { Role } from '@/features/auth/interfaces/auth.types';
+import { useAuth } from '@/shared/hooks/useAuth';
+import type { Role } from '@/shared/types/auth.types';
 
 interface RoleGuardProps {
   allowedRoles: Role[];

@@ -16,11 +16,35 @@ export interface CreateSchoolPayload {
   name: string;
   code: string;
   slug: string;
-  timezone: string;
-  contactEmail: string;
+  timezone?: string;
+  contactEmail?: string;
   phone?: string;
   address?: string;
-  adminEmail: string;
-  adminFirstName: string;
-  adminLastName: string;
+  isActive?: boolean;
+}
+
+export interface CreateInitialAdminPayload {
+  email: string;
+  firstName: string;
+  lastName: string;
+  documentNumber: string;
+  documentType?: 'CC' | 'TI' | 'CE' | 'PA';
+  phone?: string;
+  address?: string;
+}
+
+export interface CreateInitialAdminResponse {
+  id: string;
+  identityId: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  documentNumber: string;
+  documentType: string;
+  role: string;
+  schoolId: string;
+  schoolName: string;
+  activationToken?: string;
+  activationExpiresAt: string;
+  message: string;
 }

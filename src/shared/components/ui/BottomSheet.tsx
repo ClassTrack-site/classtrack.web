@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useId } from 'react';
 import { cn } from '@/shared/utils/cn';
 import { X } from 'lucide-react';
 
@@ -19,6 +19,8 @@ export function BottomSheet({
   children,
   maxHeight = 'max-h-[88vh]',
 }: BottomSheetProps) {
+  const titleId = useId();
+
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
@@ -30,12 +32,29 @@ export function BottomSheet({
     };
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-ios-fade">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={title ? titleId : undefined}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-ios-fade"
+    >
       {/* Backdrop with iOS Blur */}
       <div
+        aria-hidden="true"
         className="fixed inset-0 bg-black/35 backdrop-blur-sm transition-opacity duration-300"
         onClick={onClose}
       />
@@ -56,7 +75,7 @@ export function BottomSheet({
         <div className="flex items-center justify-between px-6 py-3.5 border-b border-slate-100 shrink-0">
           <div className="min-w-0 pr-2">
             {title && (
-              <h3 className="text-base font-bold text-slate-900 truncate tracking-tight">
+              <h3 id={titleId} className="text-base font-bold text-slate-900 truncate tracking-tight">
                 {title}
               </h3>
             )}

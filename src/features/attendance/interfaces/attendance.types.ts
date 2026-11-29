@@ -42,12 +42,24 @@ export interface SaveSessionAttendancePayload {
   reason?: string;
 }
 
+export interface SaveSessionAttendanceResponse {
+  message: string;
+  sessionId: string;
+  recordsSaved: number;
+  warning?: string;
+}
+
 export interface AttendanceAuditLog {
   id: string;
-  studentName: string;
   previousStatus: string;
   newStatus: string;
   reason: string;
-  changedBy: string;
-  changedAt: string;
+  modifiedAt: string;
+  sessionId: string;
+  studentDocument: string;
+  studentFirstName: string;
+  studentLastName: string;
+  modifiedByFirstName: string;
+  modifiedByLastName: string;
+  modifiedByRole: string;
 }

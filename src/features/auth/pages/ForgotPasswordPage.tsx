@@ -1,88 +1,32 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React from 'react';
+import { Link } from 'react-router-dom';
 import { Card, Button, Input, Badge } from '@/shared/components/ui';
-import { authService } from '../services/auth.service';
 import { ShieldCheck, Mail, Lock, KeyRound, AlertCircle, CheckCircle2, Clock } from 'lucide-react';
+import { useForgotPassword } from '../hooks/useForgotPassword';
 
 export const ForgotPasswordPage: React.FC = () => {
-  const navigate = useNavigate();
-
-  const [step, setStep] = useState<1 | 2>(1);
-  const [email, setEmail] = useState('');
-  const [code, setCode] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [timeLeft, setTimeLeft] = useState(300); // 5 minutos = 300s
-  const [isLoading, setIsLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [isSuccess, setIsSuccess] = useState(false);
-
-  useEffect(() => {
-    let timer: any;
-    if (step === 2 && timeLeft > 0) {
-      timer = setInterval(() => setTimeLeft((t) => t - 1), 1000);
-    }
-    return () => clearInterval(timer);
-  }, [step, timeLeft]);
-
-  const handleSendCode = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim()) {
-      setErrorMessage('Ingresa tu correo institucional.');
-      return;
-    }
-
-    try {
-      setIsLoading(true);
-      setErrorMessage(null);
-      await authService.forgotPassword(email);
-      setStep(2);
-      setTimeLeft(300);
-    } catch (err: any) {
-      const msg = err.response?.data?.message || 'Error solicitando código. Inténtalo más tarde.';
-      setErrorMessage(typeof msg === 'string' ? msg : 'Error enviando código.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleResetPassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (code.length !== 6) {
-      setErrorMessage('El código debe ser de 6 dígitos numéricos.');
-      return;
-    }
-    if (newPassword.length < 8) {
-      setErrorMessage('La contraseña debe tener mínimo 8 caracteres.');
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      setErrorMessage('Las contraseñas no coinciden.');
-      return;
-    }
-
-    try {
-      setIsLoading(true);
-      setErrorMessage(null);
-      await authService.resetPassword(email, code, newPassword);
-      setIsSuccess(true);
-      setTimeout(() => navigate('/login'), 2000);
-    } catch (err: any) {
-      const msg = err.response?.data?.message || 'Código inválido o expirado. Solicita uno nuevo.';
-      setErrorMessage(typeof msg === 'string' ? msg : 'Error restableciendo contraseña.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
-  };
+  const {
+    step,
+    setStep,
+    email,
+    setEmail,
+    code,
+    setCode,
+    newPassword,
+    setNewPassword,
+    confirmPassword,
+    setConfirmPassword,
+    timeLeft,
+    isLoading,
+    errorMessage,
+    isSuccess,
+    handleSendCode,
+    handleResetPassword,
+    formatTime,
+  } = useForgotPassword();
 
   return (
-    <div className="min-h-screen bg-[#F2F2F7] flex flex-col justify-center items-center px-4 py-8">
+    <div className="min-h-screen bg-background flex flex-col justify-center items-center px-4 py-8">
       <div className="w-full max-w-sm sm:max-w-md space-y-6">
         <div className="text-center space-y-2">
           <div className="inline-flex h-16 w-16 rounded-3xl bg-gradient-to-tr from-sky-500 to-sky-400 text-white items-center justify-center shadow-lg shadow-sky-500/25 mb-1">
@@ -97,7 +41,7 @@ export const ForgotPasswordPage: React.FC = () => {
         <Card className="shadow-lg shadow-black/[0.03] border-black/[0.04] p-6 sm:p-8">
           {isSuccess ? (
             <div className="text-center space-y-3 py-4">
-              <div className="h-12 w-12 rounded-full bg-emerald-100 text-[#16A34A] mx-auto flex items-center justify-center">
+              <div className="h-12 w-12 rounded-full bg-emerald-100 text-success mx-auto flex items-center justify-center">
                 <CheckCircle2 className="h-6 w-6" />
               </div>
               <p className="text-sm font-bold text-slate-900">¡Contraseña restablecida!</p>
@@ -107,7 +51,7 @@ export const ForgotPasswordPage: React.FC = () => {
             <form onSubmit={handleSendCode} className="space-y-4">
               {errorMessage && (
                 <div className="p-3 bg-rose-50 border border-rose-200/60 rounded-2xl flex items-start gap-2.5 text-xs text-rose-700">
-                  <AlertCircle className="h-4 w-4 shrink-0 text-[#DC2626] mt-0.5" />
+                  <AlertCircle className="h-4 w-4 shrink-0 text-danger mt-0.5" />
                   <span>{errorMessage}</span>
                 </div>
               )}
@@ -152,7 +96,7 @@ export const ForgotPasswordPage: React.FC = () => {
 
               {errorMessage && (
                 <div className="p-3 bg-rose-50 border border-rose-200/60 rounded-2xl flex items-start gap-2.5 text-xs text-rose-700">
-                  <AlertCircle className="h-4 w-4 shrink-0 text-[#DC2626] mt-0.5" />
+                  <AlertCircle className="h-4 w-4 shrink-0 text-danger mt-0.5" />
                   <span>{errorMessage}</span>
                 </div>
               )}

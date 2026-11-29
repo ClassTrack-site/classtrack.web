@@ -1,6 +1,7 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import { env } from '@/config/env';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const API_BASE_URL = env.apiUrl;
 
 interface RetryableRequestConfig extends InternalAxiosRequestConfig {
   _retry?: boolean;
@@ -29,8 +30,6 @@ apiClient.interceptors.request.use(
 );
 
 function clearClientAuthStorage() {
-  localStorage.removeItem('classtrack_token');
-  localStorage.removeItem('classtrack_demo_mode');
   localStorage.removeItem('classtrack_user');
   localStorage.removeItem('classtrack_profile');
   localStorage.removeItem('classtrack_profiles');
@@ -42,7 +41,6 @@ apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
     const originalRequest = error.config as RetryableRequestConfig | undefined;
-    const isDemoMode = localStorage.getItem('classtrack_demo_mode') === '1';
     const requestUrl = originalRequest?.url || '';
     const isAuthEndpoint =
       requestUrl.includes('/auth/login') ||
@@ -53,8 +51,7 @@ apiClient.interceptors.response.use(
       error.response?.status === 401 &&
       originalRequest &&
       !originalRequest._retry &&
-      !isAuthEndpoint &&
-      !isDemoMode
+      !isAuthEndpoint
     ) {
       originalRequest._retry = true;
       try {

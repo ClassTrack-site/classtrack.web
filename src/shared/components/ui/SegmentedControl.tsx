@@ -49,7 +49,7 @@ export function SegmentedControl<T extends string | number>({
             )}
           >
             {option.icon && (
-              <span className={cn('shrink-0', isSelected ? 'text-[#0EA5E9]' : 'text-slate-400')}>
+              <span className={cn('shrink-0', isSelected ? 'text-primary' : 'text-slate-400')}>
                 {option.icon}
               </span>
             )}
@@ -59,7 +59,7 @@ export function SegmentedControl<T extends string | number>({
                 className={cn(
                   'ml-1 px-1.5 py-0.2 text-[10px] rounded-full font-bold',
                   isSelected
-                    ? 'bg-[#E0F2FE] text-[#0369A1]'
+                    ? 'bg-primary-soft text-primary-text-on-soft'
                     : 'bg-slate-300/80 text-slate-600',
                 )}
               >

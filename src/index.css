@@ -1,18 +1,5 @@
 @import "tailwindcss";
-
-@theme {
-  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", sans-serif;
-  --color-ios-bg: #F2F2F7;
-  --color-ios-card: #FFFFFF;
-  --color-ios-border: rgba(0, 0, 0, 0.06);
-  --color-primary-500: #0EA5E9;
-  --color-primary-600: #0284C7;
-  --color-primary-100: #E0F2FE;
-  --color-status-present: #16A34A;
-  --color-status-late: #D97706;
-  --color-status-absent: #DC2626;
-  --color-status-excused: #2563EB;
-}
+@import "./theme/tokens.css";
 
 /* Escala general de UI (sensación de zoom ~150% más cercana, táctil y legible) */
 html {
@@ -79,18 +66,6 @@ html {
   }
 }
 
-@keyframes iosStatusPulse {
-  0% {
-    transform: scale(0.92);
-  }
-  50% {
-    transform: scale(1.08);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
 /* Clases de Utilidad de Animación */
 @layer utilities {
   .animate-ios-fade {
@@ -109,18 +84,8 @@ html {
     animation: iosDialogPop 0.32s var(--ease-ios) forwards;
   }
 
-  .animate-ios-pulse {
-    animation: iosStatusPulse 0.25s var(--ease-ios-bounce) forwards;
-  }
-
   .ios-glass {
-    background-color: rgba(255, 255, 255, 0.84);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-  }
-  
-  .ios-glass-dark {
-    background-color: rgba(23, 23, 23, 0.84);
+    background-color: var(--color-glass-surface);
     backdrop-filter: blur(24px);
     -webkit-backdrop-filter: blur(24px);
   }
@@ -129,21 +94,13 @@ html {
     padding-bottom: max(1rem, env(safe-area-inset-bottom));
   }
 
-  .pt-safe {
-    padding-top: max(0.75rem, env(safe-area-inset-top));
-  }
-
-  .ios-tap-highlight {
-    -webkit-tap-highlight-color: transparent;
-  }
-
   /* Efecto de elevación suave en tarjetas */
   .ios-hover-card {
     transition: transform 0.25s var(--ease-ios), box-shadow 0.25s var(--ease-ios);
   }
   .ios-hover-card:hover {
     transform: translateY(-2px);
-    box-shadow: 0 10px 24px -4px rgba(14, 165, 233, 0.08), 0 4px 8px -2px rgba(0, 0, 0, 0.03);
+    box-shadow: 0 10px 24px -4px var(--color-hover-shadow-primary), 0 4px 8px -2px var(--color-hover-shadow-ambient);
   }
 
   /* Microinteracción táctil tipo háptica */

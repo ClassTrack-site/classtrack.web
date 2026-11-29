@@ -1,3 +1,5 @@
+import type { PaginatedResponse } from '@/shared/types/api.types';
+
 export interface SessionItem {
   id: string;
   date: string;
@@ -6,6 +8,9 @@ export interface SessionItem {
   status: 'scheduled' | 'completed' | 'cancelled' | 'rescheduled';
   cancellationReason?: string | null;
   originalSessionId?: string | null;
+  substituteTeacherId?: string | null;
+  directorId?: string | null;
+  classroomCapacity?: number;
   groupId: string;
   groupName: string;
   grade: string;
@@ -18,24 +23,43 @@ export interface SessionItem {
   teacherLastName: string;
 }
 
-export interface SessionListResponse {
-  data: SessionItem[];
-  meta: {
-    total: number;
-    page: number;
-    limit: number;
-    totalPages: number;
-    hasNextPage: boolean;
-    hasPrevPage: boolean;
-  };
-}
+export type SessionListResponse = PaginatedResponse<SessionItem>;
 
 export interface QuerySessionParams {
-  date?: string;
+  startDate?: string;
+  endDate?: string;
   teacherId?: string;
   groupId?: string;
-  classroomId?: string;
   status?: string;
   page?: number;
   limit?: number;
+}
+
+export interface GenerateSessionsPayload {
+  startDate: string;
+  endDate: string;
+  groupId?: string;
+}
+
+export interface GenerateSessionsResponse {
+  message: string;
+  sessionsCreated: number;
+  startDate: string;
+  endDate: string;
+}
+
+export interface RescheduleSessionPayload {
+  newDate: string;
+  newStartTime: string;
+  newEndTime: string;
+  newClassroomId?: string;
+  reason: string;
+}
+
+export interface CancelSessionPayload {
+  cancellationReason: string;
+}
+
+export interface AssignSubstitutePayload {
+  substituteTeacherId: string;
 }

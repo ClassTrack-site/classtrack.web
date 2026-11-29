@@ -1,88 +1,125 @@
-import React, { useState, useEffect } from 'react';
-import { Badge, Button, InsetGroup, InsetItem, SegmentedControl, Input, Card } from '@/shared/components/ui';
-import { Users, Search, UserPlus, Loader2, Mail } from 'lucide-react';
-import { usersService } from '../services/users.service';
-import type { UserItem } from '../interfaces/users.types';
+import React from 'react';
+import { Button, Card, Input, SegmentedControl } from '@/shared/components/ui';
+import { Search, UserPlus, Loader2, CheckCircle2 } from 'lucide-react';
+import type { TenantUserRole } from '../interfaces/users.types';
+import { useUsersDirectory } from '../hooks/useUsersDirectory';
+import { CreateUserSheet } from '../components/CreateUserSheet';
+import { UserDetailSheet } from '../components/UserDetailSheet';
+import { UsersListSection } from '../components/UsersListSection';
 
 export const UsersDirectoryPage: React.FC = () => {
-  const [roleFilter, setRoleFilter] = useState<'teacher' | 'student'>('teacher');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [users, setUsers] = useState<UserItem[]>([]);
-  const [teacherCount, setTeacherCount] = useState<number>(0);
-  const [studentCount, setStudentCount] = useState<number>(0);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
+  const {
+    roleFilter,
+    setRoleFilter,
+    statusFilter,
+    setStatusFilter,
+    searchTerm,
+    setSearchTerm,
+    setPage,
+    users,
+    meta,
+    isLoading,
+    error,
+    toastMsg,
+    isCreateOpen,
+    setIsCreateOpen,
+    createForm,
+    setCreateForm,
+    isSavingCreate,
+    createError,
+    selectedUser,
+    setSelectedUser,
+    detailMode,
+    setDetailMode,
+    editForm,
+    setEditForm,
+    retireReason,
+    setRetireReason,
+    cancelFutureSessions,
+    setCancelFutureSessions,
+    isMutating,
+    detailFeedback,
+    setDetailFeedback,
+    fetchUsers,
+    handleSearchSubmit,
+    handleOpenCreate,
+    handleCreateUser,
+    openUserDetail,
+    handleUpdateUser,
+    handleRetireUser,
+    handleReactivateUser,
+    handleResendActivation,
+    handleDownloadStudentReport,
+  } = useUsersDirectory();
 
-  const fetchUsers = async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
-
-      // Obtenemos los usuarios según el rol actual
-      const res = await usersService.getUsers({
-        role: roleFilter,
-        search: searchTerm || undefined,
-        limit: 50,
-      });
-
-      setUsers(res.data || []);
-
-      // Contadores
-      if (roleFilter === 'teacher') {
-        setTeacherCount(res.meta.total);
-      } else {
-        setStudentCount(res.meta.total);
-      }
-    } catch (err: any) {
-      console.error('Error cargando usuarios:', err);
-      setError('No fue posible cargar el directorio de usuarios.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchUsers();
-  }, [roleFilter]);
-
-  // Manejo de búsqueda con enter o botón
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    fetchUsers();
-  };
-
-  const handleResendActivation = async (id: string, name: string) => {
-    try {
-      await usersService.resendActivation(id);
-      alert(`Invitación de activación reenviada con éxito a ${name}.`);
-    } catch (err: any) {
-      alert(err.response?.data?.message || 'Error al reenviar activación.');
-    }
-  };
+  const groupTitle =
+    roleFilter === 'teacher'
+      ? 'Cuerpo Docente Institucional'
+      : roleFilter === 'student'
+        ? 'Estudiantes del Colegio'
+        : 'Administradores de Colegio';
 
   return (
     <div className="space-y-5 max-w-2xl md:max-w-5xl mx-auto pb-12">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">Directorio de Usuarios</h1>
-          <p className="text-xs text-slate-500 font-medium">Docentes, estudiantes y credenciales de acceso</p>
+          <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
+            Directorio de Usuarios
+          </h1>
+          <p className="text-xs text-slate-500 font-medium">
+            Docentes, estudiantes, administradores y contacto de acudientes
+          </p>
         </div>
-        <Button variant="primary" size="sm" leftIcon={<UserPlus className="h-4 w-4" />}>
+        <Button
+          variant="primary"
+          size="sm"
+          leftIcon={<UserPlus className="h-4 w-4" />}
+          onClick={handleOpenCreate}
+        >
           Nuevo Usuario
         </Button>
       </div>
 
-      <SegmentedControl
-        options={[
-          { value: 'teacher', label: `Docentes${teacherCount ? ` (${teacherCount})` : ''}` },
-          { value: 'student', label: `Estudiantes${studentCount ? ` (${studentCount})` : ''}` },
-        ]}
-        value={roleFilter}
-        onChange={(val) => setRoleFilter(val as any)}
-      />
+      {toastMsg && (
+        <Card className="p-3.5 bg-emerald-50 border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+          <span className="font-semibold break-all">{toastMsg}</span>
+        </Card>
+      )}
 
-      <form onSubmit={handleSearch} className="flex gap-2">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
+        <div className="md:col-span-2">
+          <SegmentedControl
+            options={[
+              { value: 'teacher', label: 'Docentes' },
+              { value: 'student', label: 'Estudiantes' },
+              { value: 'school_admin', label: 'Admins' },
+            ]}
+            value={roleFilter}
+            onChange={(val) => {
+              setRoleFilter(val as TenantUserRole);
+              setPage(1);
+            }}
+          />
+        </div>
+        <SegmentedControl
+          size="sm"
+          options={[
+            { value: 'active', label: 'Activos' },
+            { value: 'inactive', label: 'Retirados' },
+            { value: 'all', label: 'Todos' },
+          ]}
+          value={statusFilter}
+          onChange={(val) => {
+            setStatusFilter(val as 'all' | 'active' | 'inactive');
+            setPage(1);
+          }}
+        />
+      </div>
+
+      <form onSubmit={handleSearchSubmit} className="flex gap-2">
         <Input
+          aria-label="Buscar usuarios"
           placeholder="Buscar por nombre, correo o documento..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
@@ -96,13 +133,13 @@ export const UsersDirectoryPage: React.FC = () => {
 
       {isLoading ? (
         <div className="flex flex-col items-center justify-center min-h-[250px] gap-2">
-          <Loader2 className="h-8 w-8 text-[#0EA5E9] animate-spin" />
+          <Loader2 className="h-8 w-8 text-primary animate-spin" />
           <p className="text-xs text-slate-500 font-medium">Consultando registros institucionales...</p>
         </div>
       ) : error ? (
         <Card className="p-6 text-center space-y-2">
           <p className="text-sm text-rose-600 font-medium">{error}</p>
-          <Button size="sm" variant="secondary" onClick={fetchUsers}>
+          <Button size="sm" variant="secondary" onClick={() => void fetchUsers()}>
             Reintentar
           </Button>
         </Card>
@@ -111,40 +148,47 @@ export const UsersDirectoryPage: React.FC = () => {
           No se encontraron usuarios para el filtro seleccionado.
         </Card>
       ) : (
-        <InsetGroup title={roleFilter === 'teacher' ? 'Cuerpo Docente Institucional' : 'Alumnos Matriculados'}>
-          {users.map((user) => (
-            <InsetItem
-              key={user.id}
-              title={`${user.firstName} ${user.lastName}`}
-              subtitle={`${user.email} • Doc: ${user.documentNumber} (${user.documentType}) ${user.phone ? `• Tel: ${user.phone}` : ''}`}
-              icon={<Users className="h-4 w-4" />}
-              iconBg={roleFilter === 'teacher' ? 'bg-purple-100 text-purple-700' : 'bg-sky-100 text-[#0EA5E9]'}
-              trailing={
-                <div className="flex items-center gap-2">
-                  {user.isGroupDirector && (
-                    <Badge variant="sky" size="sm">
-                      Director
-                    </Badge>
-                  )}
-                  <Badge variant={user.isActive ? 'present' : 'neutral'} size="sm">
-                    {user.isActive ? 'Activo' : 'Inactivo'}
-                  </Badge>
-                  {!user.isIdentityActive && (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      title="Reenviar correo de activación"
-                      onClick={() => handleResendActivation(user.id, `${user.firstName} ${user.lastName}`)}
-                    >
-                      <Mail className="h-3.5 w-3.5 text-amber-500" />
-                    </Button>
-                  )}
-                </div>
-              }
-            />
-          ))}
-        </InsetGroup>
+        <UsersListSection
+          groupTitle={groupTitle}
+          roleFilter={roleFilter}
+          users={users}
+          meta={meta}
+          onSelectUser={(id) => void openUserDetail(id)}
+          onResendActivation={(id, name) => void handleResendActivation(id, name)}
+          onPageChange={setPage}
+        />
       )}
+
+      <CreateUserSheet
+        isOpen={isCreateOpen}
+        onClose={() => setIsCreateOpen(false)}
+        form={createForm}
+        onChange={setCreateForm}
+        onSubmit={handleCreateUser}
+        isSaving={isSavingCreate}
+        error={createError}
+      />
+
+      <UserDetailSheet
+        selectedUser={selectedUser}
+        onClose={() => setSelectedUser(null)}
+        detailMode={detailMode}
+        onModeChange={setDetailMode}
+        detailFeedback={detailFeedback}
+        onClearFeedback={() => setDetailFeedback(null)}
+        editForm={editForm}
+        onEditFormChange={setEditForm}
+        onUpdateUser={handleUpdateUser}
+        retireReason={retireReason}
+        onRetireReasonChange={setRetireReason}
+        cancelFutureSessions={cancelFutureSessions}
+        onCancelFutureSessionsChange={setCancelFutureSessions}
+        onRetireUser={handleRetireUser}
+        onReactivateUser={() => void handleReactivateUser()}
+        onResendActivation={(id, name) => void handleResendActivation(id, name)}
+        onDownloadStudentReport={(student) => void handleDownloadStudentReport(student)}
+        isMutating={isMutating}
+      />
     </div>
   );
 };

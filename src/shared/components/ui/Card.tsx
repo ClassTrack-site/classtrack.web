@@ -63,21 +63,38 @@ interface InsetItemProps extends React.HTMLAttributes<HTMLDivElement> {
 
 export function InsetItem({
   icon,
-  iconBg = 'bg-[#E0F2FE] text-[#0369A1]',
+  iconBg = 'bg-primary-soft text-primary-text-on-soft',
   title,
   subtitle,
   trailing,
   clickable = false,
   onClick,
   className,
+  onKeyDown,
   ...props
 }: InsetItemProps) {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    onKeyDown?.(e);
+    if (
+      clickable &&
+      onClick &&
+      e.target === e.currentTarget &&
+      (e.key === 'Enter' || e.key === ' ')
+    ) {
+      e.preventDefault();
+      onClick();
+    }
+  };
+
   return (
     <div
+      role={clickable ? 'button' : undefined}
+      tabIndex={clickable ? 0 : undefined}
       onClick={clickable ? onClick : undefined}
+      onKeyDown={clickable ? handleKeyDown : onKeyDown}
       className={cn(
         'flex items-center justify-between gap-3 px-4 py-3.5 transition-colors',
-        clickable && 'cursor-pointer hover:bg-slate-50 active:bg-slate-100/70',
+        clickable && 'cursor-pointer hover:bg-slate-50 active:bg-slate-100/70 focus-visible:outline-2 focus-visible:outline-primary',
         className,
       )}
       {...props}

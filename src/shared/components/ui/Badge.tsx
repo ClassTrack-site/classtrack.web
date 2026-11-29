@@ -29,23 +29,23 @@ export function Badge({
   const variants: Record<BadgeVariant, { bg: string; text: string; dotColor: string }> = {
     present: {
       bg: 'bg-emerald-50 border border-emerald-200/60',
-      text: 'text-[#16A34A]',
-      dotColor: 'bg-[#16A34A]',
+      text: 'text-success',
+      dotColor: 'bg-success',
     },
     late: {
       bg: 'bg-amber-50 border border-amber-200/60',
-      text: 'text-[#D97706]',
-      dotColor: 'bg-[#D97706]',
+      text: 'text-warning',
+      dotColor: 'bg-warning',
     },
     absent: {
       bg: 'bg-rose-50 border border-rose-200/60',
-      text: 'text-[#DC2626]',
-      dotColor: 'bg-[#DC2626]',
+      text: 'text-danger',
+      dotColor: 'bg-danger',
     },
     excused: {
       bg: 'bg-sky-50 border border-blue-200/60',
-      text: 'text-[#2563EB]',
-      dotColor: 'bg-[#2563EB]',
+      text: 'text-info',
+      dotColor: 'bg-info',
     },
     not_registered: {
       bg: 'bg-slate-100 border border-slate-200',
@@ -58,9 +58,9 @@ export function Badge({
       dotColor: 'bg-zinc-400',
     },
     sky: {
-      bg: 'bg-[#E0F2FE] border border-sky-200/70',
-      text: 'text-[#0369A1]',
-      dotColor: 'bg-[#0EA5E9]',
+      bg: 'bg-primary-soft border border-sky-200/70',
+      text: 'text-primary-text-on-soft',
+      dotColor: 'bg-primary',
     },
     neutral: {
       bg: 'bg-slate-100 border border-slate-200/70',

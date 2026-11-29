@@ -1,6 +1,6 @@
 export interface ScheduleItem {
   id: string;
-  dayOfWeek: number; // 1: Lunes, 2: Martes, 3: Miércoles, 4: Jueves, 5: Viernes, 6: Sábado, 7: Domingo
+  dayOfWeek: number;
   startTime: string;
   endTime: string;
   validFrom: string;
@@ -24,4 +24,16 @@ export interface QueryScheduleParams {
   teacherId?: string;
   classroomId?: string;
   dayOfWeek?: number;
+  page?: number;
+  limit?: number;
+}
+
+export interface CreateSchedulePayload {
+  teacherAssignmentId: string;
+  classroomId: string;
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+  validFrom: string;
+  validTo?: string;
 }

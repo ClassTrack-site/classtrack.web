@@ -1,8 +1,10 @@
 import { apiClient } from '@/shared/services/api/apiClient';
+import type { PaginatedResponse, PaginationParams } from '@/shared/types/api.types';
 import type {
-  SessionAttendanceResponse,
-  SaveSessionAttendancePayload,
   AttendanceAuditLog,
+  SaveSessionAttendancePayload,
+  SaveSessionAttendanceResponse,
+  SessionAttendanceResponse,
 } from '../interfaces/attendance.types';
 
 export const attendanceService = {
@@ -14,13 +16,22 @@ export const attendanceService = {
   async saveSessionAttendance(
     sessionId: string,
     payload: SaveSessionAttendancePayload,
-  ): Promise<{ success: boolean; message: string; updatedCount: number }> {
-    const response = await apiClient.post(`/attendance/session/${sessionId}`, payload);
+  ): Promise<SaveSessionAttendanceResponse> {
+    const response = await apiClient.post<SaveSessionAttendanceResponse>(
+      `/attendance/session/${sessionId}`,
+      payload,
+    );
     return response.data;
   },
 
-  async getSessionAudit(sessionId: string): Promise<AttendanceAuditLog[]> {
-    const response = await apiClient.get<AttendanceAuditLog[]>(`/attendance/session/${sessionId}/audit`);
+  async getSessionAudit(
+    sessionId: string,
+    params?: PaginationParams,
+  ): Promise<PaginatedResponse<AttendanceAuditLog>> {
+    const response = await apiClient.get<PaginatedResponse<AttendanceAuditLog>>(
+      `/attendance/session/${sessionId}/audit`,
+      { params },
+    );
     return response.data;
   },
 };

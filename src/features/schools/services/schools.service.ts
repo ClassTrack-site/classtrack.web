@@ -1,10 +1,16 @@
 import { apiClient } from '@/shared/services/api/apiClient';
-import type { SchoolItem, CreateSchoolPayload } from '../interfaces/schools.types';
+import type { PaginatedResponse, PaginationParams } from '@/shared/types/api.types';
+import type {
+  SchoolItem,
+  CreateSchoolPayload,
+  CreateInitialAdminPayload,
+  CreateInitialAdminResponse,
+} from '../interfaces/schools.types';
 
 export const schoolsService = {
-  async getSchools(): Promise<SchoolItem[]> {
-    const response = await apiClient.get<SchoolItem[]>('/schools');
-    return Array.isArray(response.data) ? response.data : [response.data];
+  async getSchools(params?: PaginationParams): Promise<PaginatedResponse<SchoolItem>> {
+    const response = await apiClient.get<PaginatedResponse<SchoolItem>>('/schools', { params });
+    return response.data;
   },
 
   async getSchoolById(id: string): Promise<SchoolItem> {
@@ -14,6 +20,17 @@ export const schoolsService = {
 
   async createSchool(payload: CreateSchoolPayload): Promise<SchoolItem> {
     const response = await apiClient.post<SchoolItem>('/schools', payload);
+    return response.data;
+  },
+
+  async createInitialAdmin(
+    schoolId: string,
+    payload: CreateInitialAdminPayload,
+  ): Promise<CreateInitialAdminResponse> {
+    const response = await apiClient.post<CreateInitialAdminResponse>(
+      `/schools/${schoolId}/initial-admin`,
+      payload,
+    );
     return response.data;
   },
 };
