@@ -24,6 +24,7 @@ export function BottomTabBar({
 }: BottomTabBarProps) {
   return (
     <nav
+      aria-label="Navegación principal móvil"
       className={cn(
         'fixed bottom-0 left-0 right-0 z-40 ios-glass border-t border-black/[0.05] pb-safe sm:hidden',
         className,
@@ -36,6 +37,7 @@ export function BottomTabBar({
             <button
               key={tab.id}
               type="button"
+              aria-current={isActive ? 'page' : undefined}
               onClick={() => onChange(tab.id)}
               className="relative flex flex-col items-center justify-center flex-1 h-full py-1 text-center transition-transform active:scale-90 cursor-pointer"
             >
@@ -44,7 +46,7 @@ export function BottomTabBar({
                 <span
                   className={cn(
                     'transition-colors duration-200',
-                    isActive ? 'text-[#0EA5E9]' : 'text-slate-400',
+                    isActive ? 'text-primary' : 'text-slate-400',
                   )}
                 >
                   {isActive && tab.activeIcon ? tab.activeIcon : tab.icon}
@@ -52,7 +54,7 @@ export function BottomTabBar({
 
                 {/* Badge */}
                 {tab.badge !== undefined && (
-                  <span className="absolute -top-1 -right-2 px-1.5 py-0.2 bg-[#DC2626] text-white text-[9px] font-bold rounded-full min-w-4 text-center">
+                  <span className="absolute -top-1 -right-2 px-1.5 py-0.2 bg-danger text-white text-[9px] font-bold rounded-full min-w-4 text-center">
                     {tab.badge}
                   </span>
                 )}
@@ -62,7 +64,7 @@ export function BottomTabBar({
               <span
                 className={cn(
                   'text-[10px] tracking-tight mt-1 font-semibold transition-colors',
-                  isActive ? 'text-[#0EA5E9]' : 'text-slate-400',
+                  isActive ? 'text-primary' : 'text-slate-400',
                 )}
               >
                 {tab.label}

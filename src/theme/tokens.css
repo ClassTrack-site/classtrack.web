@@ -1,0 +1,38 @@
+@theme {
+  /* Typography */
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", sans-serif;
+
+  /* Brand & Action Tokens */
+  --color-primary: #0EA5E9;
+  --color-primary-hover: #0284C7;
+  --color-primary-active: #0369A1;
+  --color-primary-soft: #E0F2FE;
+  --color-primary-soft-hover: #BAE6FD;
+  --color-on-primary: #FFFFFF;
+
+  /* Surface & Text Tokens */
+  --color-background: #F2F2F7;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F8FAFC;
+  --color-text-primary: #0F172A;
+  --color-text-secondary: #64748B;
+
+  /* Status & Feedback Tokens */
+  --color-success: #16A34A;
+  --color-warning: #D97706;
+  --color-danger: #DC2626;
+  --color-danger-vivid: #E11D48;
+  --color-info: #2563EB;
+
+  /* Borders, Overlays & Glass Tokens */
+  --color-border: rgba(0, 0, 0, 0.06);
+  --color-overlay: rgba(0, 0, 0, 0.35);
+  --color-focus-ring: rgba(14, 165, 233, 0.15);
+  --color-glass-surface: rgba(255, 255, 255, 0.84);
+  --color-hover-shadow-primary: rgba(14, 165, 233, 0.08);
+  --color-hover-shadow-ambient: rgba(0, 0, 0, 0.03);
+}
+
+@theme inline {
+  --color-primary-text-on-soft: var(--color-primary-active);
+}

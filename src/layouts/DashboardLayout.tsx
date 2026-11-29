@@ -1,21 +1,45 @@
 import React, { useState } from 'react';
 import { Outlet, useNavigate, useLocation, Link } from 'react-router-dom';
-import { useAuth } from '@/shared/context/AuthContext';
+import { useAuth } from '@/shared/hooks/useAuth';
 import { TopNavBar } from '@/shared/components/navigation/TopNavBar';
 import { BottomTabBar, type TabItem } from '@/shared/components/navigation/BottomTabBar';
-import { BottomSheet, Badge, InsetGroup, InsetItem } from '@/shared/components/ui';
+import { Badge } from '@/shared/components/ui';
+import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
 import {
   Calendar,
   Clock,
   Users,
   LayoutDashboard,
   BookOpen,
-  LogOut,
   Building2,
   ChevronDown,
-  School,
   GraduationCap,
+  CheckCircle2,
+  Bell,
 } from 'lucide-react';
+import {
+  getDesktopNavItems,
+  getMobileTabConfigs,
+  type NavIconKey,
+} from './navigationConfig';
+import { ProfileSheet } from './components/ProfileSheet';
+import { SchoolSwitcherSheet } from './components/SchoolSwitcherSheet';
+
+const MOBILE_TAB_ICONS: Record<NavIconKey, React.ReactNode> = {
+  dashboard: <LayoutDashboard className="h-5 w-5" />,
+  users: <Users className="h-5 w-5" />,
+  academic: <BookOpen className="h-5 w-5" />,
+  schedules: <Clock className="h-5 w-5" />,
+  sessions: <Calendar className="h-5 w-5" />,
+  imports: <BookOpen className="h-5 w-5" />,
+  reports: <BookOpen className="h-5 w-5" />,
+  notifications: <Bell className="h-5 w-5" />,
+  teacher_today: <Calendar className="h-5 w-5" />,
+  my_group: <GraduationCap className="h-5 w-5" />,
+  student_schedule: <Calendar className="h-5 w-5" />,
+  student_attendance: <CheckCircle2 className="h-5 w-5" />,
+  schools: <Building2 className="h-5 w-5" />,
+};
 
 export const DashboardLayout: React.FC = () => {
   const { user, activeProfile, availableProfiles, switchProfile, logout } = useAuth();
@@ -26,44 +50,24 @@ export const DashboardLayout: React.FC = () => {
 
   const role = activeProfile?.role;
   const isGlobalAdmin = user?.isGlobalAdmin;
+  const isGroupDirector = activeProfile?.isGroupDirector;
 
-  // Tabs de navegación para móvil según el rol
-  const getMobileTabs = (): TabItem[] => {
-    if (isGlobalAdmin) {
-      return [
-        { id: '/admin/dashboard', label: 'Colegios', icon: <Building2 className="h-5 w-5" /> },
-      ];
-    }
+  const desktopNavItems = getDesktopNavItems(role, isGlobalAdmin, isGroupDirector);
+  const mobileTabs: TabItem[] = getMobileTabConfigs(
+    role,
+    isGlobalAdmin,
+    isGroupDirector,
+  ).map((tab) => ({
+    id: tab.id,
+    label: tab.label,
+    icon: MOBILE_TAB_ICONS[tab.iconKey],
+  }));
 
-    if (role === 'teacher') {
-      return [
-        { id: '/teacher/today', label: 'Mis Clases', icon: <Calendar className="h-5 w-5" /> },
-        { id: '/schedules', label: 'Horarios', icon: <Clock className="h-5 w-5" /> },
-        ...(activeProfile?.isGroupDirector
-          ? [{ id: '/teacher/my-group', label: 'Mi Grupo 9-A', icon: <GraduationCap className="h-5 w-5" /> }]
-          : []),
-      ];
-    }
-
-    if (role === 'school_admin') {
-      return [
-        { id: '/dashboard', label: 'Inicio', icon: <LayoutDashboard className="h-5 w-5" /> },
-        { id: '/users', label: 'Usuarios', icon: <Users className="h-5 w-5" /> },
-        { id: '/academic', label: 'Académico', icon: <BookOpen className="h-5 w-5" /> },
-        { id: '/schedules', label: 'Horarios', icon: <Clock className="h-5 w-5" /> },
-      ];
-    }
-
-    return [
-      { id: '/student/schedule', label: 'Mi Horario', icon: <Calendar className="h-5 w-5" /> },
-    ];
-  };
-
-  const mobileTabs = getMobileTabs();
-  const activeTabId = mobileTabs.find((t) => location.pathname.startsWith(t.id))?.id || mobileTabs[0]?.id;
+  const activeTabId =
+    mobileTabs.find((t) => location.pathname.startsWith(t.id))?.id || mobileTabs[0]?.id;
 
   return (
-    <div className="min-h-screen bg-[#F2F2F7] flex flex-col font-sans pb-20 sm:pb-8">
+    <div className="min-h-screen bg-background flex flex-col font-sans pb-20 sm:pb-8">
       {/* Top Navigation Bar con Glassmorphism */}
       <TopNavBar
         leading={
@@ -107,7 +111,7 @@ export const DashboardLayout: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsProfileSheetOpen(true)}
-            className="h-8 w-8 rounded-full bg-sky-100 text-[#0369A1] font-bold text-xs flex items-center justify-center hover:bg-sky-200 transition-colors cursor-pointer border border-sky-200"
+            className="h-8 w-8 rounded-full bg-sky-100 text-primary-text-on-soft font-bold text-xs flex items-center justify-center hover:bg-sky-200 transition-colors cursor-pointer border border-sky-200"
             aria-label="Perfil de usuario"
           >
             {user?.firstName?.charAt(0) || 'U'}
@@ -116,38 +120,40 @@ export const DashboardLayout: React.FC = () => {
       />
 
       {/* Navegación Desktop (Píldoras tipo iOS debajo de TopBar) */}
-      <div className="hidden sm:block border-b border-black/[0.04] bg-white/40 backdrop-blur-md">
+      <nav
+        aria-label="Navegación principal"
+        className="hidden sm:block border-b border-black/[0.04] bg-white/40 backdrop-blur-md"
+      >
         <div className="max-w-7xl mx-auto px-4 py-2 flex items-center gap-1 overflow-x-auto">
-          {role === 'school_admin' && (
-            <>
-              <Link to="/dashboard" className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${location.pathname === '/dashboard' ? 'bg-[#0EA5E9] text-white shadow-xs' : 'text-slate-600 hover:bg-white/80'}`}>Dashboard</Link>
-              <Link to="/users" className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${location.pathname.startsWith('/users') ? 'bg-[#0EA5E9] text-white shadow-xs' : 'text-slate-600 hover:bg-white/80'}`}>Usuarios</Link>
-              <Link to="/academic" className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${location.pathname.startsWith('/academic') ? 'bg-[#0EA5E9] text-white shadow-xs' : 'text-slate-600 hover:bg-white/80'}`}>Académico</Link>
-              <Link to="/schedules" className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${location.pathname.startsWith('/schedules') ? 'bg-[#0EA5E9] text-white shadow-xs' : 'text-slate-600 hover:bg-white/80'}`}>Horarios</Link>
-              <Link to="/imports" className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${location.pathname.startsWith('/imports') ? 'bg-[#0EA5E9] text-white shadow-xs' : 'text-slate-600 hover:bg-white/80'}`}>Cargas Excel</Link>
-              <Link to="/reports" className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${location.pathname.startsWith('/reports') ? 'bg-[#0EA5E9] text-white shadow-xs' : 'text-slate-600 hover:bg-white/80'}`}>Reportes</Link>
-            </>
-          )}
-
-          {role === 'teacher' && (
-            <>
-              <Link to="/teacher/today" className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${location.pathname.startsWith('/teacher') ? 'bg-[#0EA5E9] text-white shadow-xs' : 'text-slate-600 hover:bg-white/80'}`}>Mis Clases de Hoy</Link>
-              <Link to="/schedules" className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${location.pathname.startsWith('/schedules') ? 'bg-[#0EA5E9] text-white shadow-xs' : 'text-slate-600 hover:bg-white/80'}`}>Mi Horario</Link>
-              {activeProfile?.isGroupDirector && (
-                <Link to="/teacher/my-group" className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${location.pathname.startsWith('/teacher/my-group') ? 'bg-[#0EA5E9] text-white shadow-xs' : 'text-slate-600 hover:bg-white/80'}`}>Mi Grupo Dirigido (9-A)</Link>
-              )}
-            </>
-          )}
-
-          {isGlobalAdmin && (
-            <Link to="/admin/dashboard" className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${location.pathname.startsWith('/admin') ? 'bg-[#0EA5E9] text-white shadow-xs' : 'text-slate-600 hover:bg-white/80'}`}>Colegios SaaS</Link>
-          )}
+          {desktopNavItems.map((item) => {
+            const isActive = item.exact
+              ? location.pathname === item.to
+              : location.pathname.startsWith(item.to);
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                  item.iconKey === 'notifications' ? 'flex items-center gap-1 ' : ''
+                }${
+                  isActive
+                    ? 'bg-primary text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-white/80'
+                }`}
+              >
+                {item.iconKey === 'notifications' && <Bell className="h-3.5 w-3.5" />}
+                {item.label}
+              </Link>
+            );
+          })}
         </div>
-      </div>
+      </nav>
 
       {/* Contenedor Principal de la Vista con animación de entrada fluida */}
       <main key={location.pathname} className="flex-1 max-w-7xl mx-auto w-full px-4 pt-4 animate-ios-slide">
-        <Outlet />
+        <ErrorBoundary>
+          <Outlet />
+        </ErrorBoundary>
       </main>
 
       {/* Barra de Navegación Inferior (Móvil) */}
@@ -158,77 +164,22 @@ export const DashboardLayout: React.FC = () => {
       />
 
       {/* BottomSheet de Perfil y Cierre de Sesión */}
-      <BottomSheet
+      <ProfileSheet
         isOpen={isProfileSheetOpen}
         onClose={() => setIsProfileSheetOpen(false)}
-        title="Mi Perfil"
-        subtitle={user?.email}
-      >
-        <div className="space-y-4">
-          <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex items-center gap-3">
-            <div className="h-11 w-11 rounded-2xl bg-gradient-to-tr from-sky-500 to-sky-400 text-white font-bold flex items-center justify-center text-sm shadow-xs shadow-sky-500/20">
-              {user?.firstName?.charAt(0)}{user?.lastName?.charAt(0)}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold text-slate-900 truncate">
-                {user?.firstName} {user?.lastName}
-              </p>
-              <p className="text-xs text-slate-500 truncate">
-                {activeProfile ? `${activeProfile.role.toUpperCase()} • Doc: ${activeProfile.documentNumber || 'N/A'}` : 'Super Administrador'}
-              </p>
-            </div>
-          </div>
-
-          <InsetGroup title="Opciones de Sesión">
-            <InsetItem
-              title="Cerrar Sesión"
-              icon={<LogOut className="h-4 w-4" />}
-              iconBg="bg-rose-100 text-rose-600"
-              clickable
-              onClick={() => {
-                setIsProfileSheetOpen(false);
-                logout();
-              }}
-            />
-          </InsetGroup>
-        </div>
-      </BottomSheet>
+        user={user}
+        activeProfile={activeProfile}
+        onLogout={logout}
+      />
 
       {/* BottomSheet Selector de Colegio (Solo si tiene múltiples perfiles o Super Admin) */}
-      <BottomSheet
+      <SchoolSwitcherSheet
         isOpen={isSchoolSwitcherOpen}
         onClose={() => setIsSchoolSwitcherOpen(false)}
-        title="Cambiar de Colegio"
-        subtitle="Selecciona la institución con la que deseas operar"
-      >
-        <div className="space-y-3">
-          <InsetGroup>
-            {availableProfiles.map((p) => {
-              const isCurrent = p.schoolId === activeProfile?.schoolId;
-              return (
-                <InsetItem
-                  key={p.schoolId}
-                  title={p.schoolName}
-                  subtitle={`Rol: ${p.role}`}
-                  icon={<School className="h-4 w-4" />}
-                  clickable={!isCurrent}
-                  onClick={() => {
-                    switchProfile(p);
-                    setIsSchoolSwitcherOpen(false);
-                  }}
-                  trailing={
-                    isCurrent ? (
-                      <Badge variant="present" size="sm">Activo</Badge>
-                    ) : (
-                      <Badge variant="neutral" size="sm">Seleccionar</Badge>
-                    )
-                  }
-                />
-              );
-            })}
-          </InsetGroup>
-        </div>
-      </BottomSheet>
+        availableProfiles={availableProfiles}
+        activeProfile={activeProfile}
+        onSwitchProfile={switchProfile}
+      />
     </div>
   );
 };

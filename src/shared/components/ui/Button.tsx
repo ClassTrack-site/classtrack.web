@@ -30,15 +30,15 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     const variants = {
       primary:
-        'bg-[#0EA5E9] hover:bg-[#0284C7] active:bg-[#0369A1] text-white shadow-sm shadow-sky-500/20 font-semibold',
+        'bg-primary hover:bg-primary-hover active:bg-primary-active text-white shadow-sm shadow-sky-500/20 font-semibold',
       secondary:
-        'bg-[#E0F2FE] hover:bg-[#BAE6FD] text-[#0369A1] font-semibold active:bg-sky-200',
+        'bg-primary-soft hover:bg-primary-soft-hover text-primary-text-on-soft font-semibold active:bg-sky-200',
       outline:
         'border border-slate-200/80 bg-white/70 hover:bg-white text-slate-700 active:bg-slate-100/80',
       ghost:
         'bg-transparent hover:bg-slate-100/70 text-slate-700 active:bg-slate-200/60',
       danger:
-        'bg-[#DC2626] hover:bg-red-700 active:bg-red-800 text-white shadow-sm shadow-red-500/20 font-semibold',
+        'bg-danger hover:bg-red-700 active:bg-red-800 text-white shadow-sm shadow-red-500/20 font-semibold',
       glass:
         'ios-glass border border-white/60 text-slate-800 hover:bg-white/90 shadow-xs active:bg-white',
     };

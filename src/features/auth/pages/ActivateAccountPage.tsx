@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { Card, Button, Input } from '@/shared/components/ui';
+import { getApiErrorMessage } from '@/shared/types/api.types';
 import { authService } from '../services/auth.service';
 import { KeyRound, Lock, CheckCircle2, AlertCircle } from 'lucide-react';
 
@@ -36,16 +37,20 @@ export const ActivateAccountPage: React.FC = () => {
       await authService.activate(token, password);
       setIsSuccess(true);
       setTimeout(() => navigate('/login'), 2000);
-    } catch (err: any) {
-      const msg = err.response?.data?.message || 'El enlace de activación caducó (más de 48h) o es inválido.';
-      setErrorMessage(typeof msg === 'string' ? msg : 'Error activando la cuenta.');
+    } catch (err: unknown) {
+      setErrorMessage(
+        getApiErrorMessage(
+          err,
+          'El enlace de activación caducó (más de 48h) o es inválido.',
+        ),
+      );
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#F2F2F7] flex flex-col justify-center items-center px-4 py-8">
+    <div className="min-h-screen bg-background flex flex-col justify-center items-center px-4 py-8">
       <div className="w-full max-w-sm sm:max-w-md space-y-6">
         <div className="text-center space-y-2">
           <div className="inline-flex h-16 w-16 rounded-3xl bg-gradient-to-tr from-sky-500 to-sky-400 text-white items-center justify-center shadow-lg shadow-sky-500/25 mb-1">
@@ -58,7 +63,7 @@ export const ActivateAccountPage: React.FC = () => {
         <Card className="shadow-lg shadow-black/[0.03] border-black/[0.04] p-6 sm:p-8">
           {isSuccess ? (
             <div className="text-center space-y-3 py-4">
-              <div className="h-12 w-12 rounded-full bg-emerald-100 text-[#16A34A] mx-auto flex items-center justify-center">
+              <div className="h-12 w-12 rounded-full bg-emerald-100 text-success mx-auto flex items-center justify-center">
                 <CheckCircle2 className="h-6 w-6" />
               </div>
               <p className="text-sm font-bold text-slate-900">¡Cuenta activada con éxito!</p>
@@ -68,7 +73,7 @@ export const ActivateAccountPage: React.FC = () => {
             <form onSubmit={handleSubmit} className="space-y-4">
               {errorMessage && (
                 <div className="p-3 bg-rose-50 border border-rose-200/60 rounded-2xl flex items-start gap-2.5 text-xs text-rose-700">
-                  <AlertCircle className="h-4 w-4 shrink-0 text-[#DC2626] mt-0.5" />
+                  <AlertCircle className="h-4 w-4 shrink-0 text-danger mt-0.5" />
                   <span>{errorMessage}</span>
                 </div>
               )}

@@ -36,8 +36,9 @@ export function TopNavBar({
           {onBack ? (
             <button
               type="button"
+              aria-label={backLabel || 'Regresar'}
               onClick={onBack}
-              className="inline-flex items-center gap-1 text-[#0EA5E9] hover:text-[#0284C7] font-semibold text-sm active:scale-95 transition-all cursor-pointer"
+              className="inline-flex items-center gap-1 text-primary hover:text-primary-hover font-semibold text-sm active:scale-95 transition-all cursor-pointer"
             >
               <ChevronLeft className="h-5 w-5 stroke-[2.5]" />
               {backLabel && <span className="hidden sm:inline">{backLabel}</span>}

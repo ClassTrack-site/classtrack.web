@@ -1,261 +1,217 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Card, Badge, Button, InsetGroup, BottomSheet } from '@/shared/components/ui';
-import { CheckCircle2, ChevronLeft, Clock, Save } from 'lucide-react';
-
-interface StudentRow {
-  id: string;
-  name: string;
-  doc: string;
-  status: 'present' | 'late' | 'absent' | 'excused';
-}
-
-const INITIAL_STUDENTS: StudentRow[] = [
-  { id: '1', name: 'Sofía Martínez Gómez', doc: '30000001', status: 'present' },
-  { id: '2', name: 'Mateo Alejandro Rodríguez', doc: '30000002', status: 'present' },
-  { id: '3', name: 'Valentina Restrepo Torres', doc: '30000003', status: 'absent' },
-  { id: '4', name: 'Samuel David Castaño', doc: '30000004', status: 'late' },
-  { id: '5', name: 'Isabella Morales Castro', doc: '30000005', status: 'present' },
-  { id: '6', name: 'Nicolás Daniel Pineda', doc: '30000006', status: 'excused' },
-  { id: '7', name: 'Mariana Duque Ruiz', doc: '30000007', status: 'present' },
-  { id: '8', name: 'Juan Esteban Vélez', doc: '30000008', status: 'present' },
-  { id: '9', name: 'Camila Ospina Henao', doc: '30000009', status: 'present' },
-  { id: '10', name: 'Lucas Gabriel Herrera', doc: '30000010', status: 'present' },
-];
+import { Card, Badge, Button, Input, SegmentedControl } from '@/shared/components/ui';
+import { CheckCircle2, ChevronLeft, Clock, Loader2, AlertTriangle, CheckCheck } from 'lucide-react';
+import { useAttendanceSheet } from '../hooks/useAttendanceSheet';
+import { AttendanceAuditTab } from '../components/AttendanceAuditTab';
+import { StudentAttendanceModal } from '../components/StudentAttendanceModal';
+import { AttendanceStudentList } from '../components/AttendanceStudentList';
 
 export const AttendanceSheetPage: React.FC = () => {
   const { sessionId } = useParams<{ sessionId: string }>();
   const navigate = useNavigate();
 
-  const [students, setStudents] = useState<StudentRow[]>(INITIAL_STUDENTS);
-  const [selectedStudent, setSelectedStudent] = useState<StudentRow | null>(null);
-  const [isSavedToast, setIsSavedToast] = useState(false);
+  const {
+    tab,
+    setTab,
+    session,
+    data,
+    students,
+    selectedStudent,
+    setSelectedStudent,
+    remarksInput,
+    setRemarksInput,
+    auditReason,
+    setAuditReason,
+    auditLogs,
+    auditMeta,
+    setAuditPage,
+    isLoading,
+    isSaving,
+    error,
+    warningMsg,
+    successMsg,
+    isAdmin,
+    canAssignExcused,
+    counts,
+    updateStudentStatus,
+    markAllPresent,
+    handleSave,
+  } = useAttendanceSheet(sessionId);
 
-  const updateStudentStatus = (id: string, status: StudentRow['status']) => {
-    setStudents((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, status } : s)),
+  if (isLoading && !data) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[350px] gap-3">
+        <Loader2 className="h-8 w-8 text-primary animate-spin" />
+        <p className="text-xs font-semibold text-slate-500">Cargando lista de estudiantes y sesión...</p>
+      </div>
     );
-  };
+  }
 
-  const handleSave = () => {
-    setIsSavedToast(true);
-    setTimeout(() => {
-      setIsSavedToast(false);
-      navigate('/teacher/today');
-    }, 1500);
-  };
-
-  const counts = {
-    present: students.filter((s) => s.status === 'present').length,
-    late: students.filter((s) => s.status === 'late').length,
-    absent: students.filter((s) => s.status === 'absent').length,
-    excused: students.filter((s) => s.status === 'excused').length,
-  };
+  if (error && !data) {
+    return (
+      <Card className="p-6 text-center space-y-3 max-w-md mx-auto">
+        <AlertTriangle className="h-8 w-8 text-rose-500 mx-auto" />
+        <p className="text-sm font-semibold text-rose-600">{error}</p>
+        <Button size="sm" variant="secondary" onClick={() => navigate(-1)}>
+          Regresar
+        </Button>
+      </Card>
+    );
+  }
 
   return (
-    <div className="space-y-5 max-w-xl md:max-w-3xl mx-auto pb-16">
-      {/* Botón Volver & Título */}
-      <div className="flex items-center gap-3">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => navigate(-1)}
-          leftIcon={<ChevronLeft className="h-5 w-5" />}
-        >
-          Volver
-        </Button>
-        <div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-            Planilla: Matemáticas 9-A
-          </h1>
-          <p className="text-xs text-slate-500">Sesión: {sessionId || 'Actual'}</p>
-        </div>
-      </div>
-
-      {/* Regla de 72 Horas y Contador */}
-      <Card glass className="border-sky-200/50 p-5">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <Clock className="h-5 w-5 text-[#0EA5E9]" />
-            <span className="text-sm font-bold text-slate-800">Ventana de edición:</span>
-          </div>
-          <Badge variant="warning" size="md" dot>
-            71h 38m restantes
-          </Badge>
-        </div>
-        <p className="text-xs text-slate-500 mt-2 leading-relaxed">
-          Puedes registrar o corregir la asistencia sin autorización hasta cumplidas las 72 horas de inicio de clase.
-        </p>
-      </Card>
-
-      {/* Resumen Rápido de Conteos */}
-      <div className="grid grid-cols-4 gap-2.5 text-center">
-        <div className="p-3 bg-emerald-50 border border-emerald-100 rounded-2xl">
-          <p className="text-xl font-black text-[#16A34A]">{counts.present}</p>
-          <p className="text-xs font-bold text-emerald-700">Presentes</p>
-        </div>
-        <div className="p-3 bg-amber-50 border border-amber-100 rounded-2xl">
-          <p className="text-xl font-black text-[#D97706]">{counts.late}</p>
-          <p className="text-xs font-bold text-amber-700">Tardes</p>
-        </div>
-        <div className="p-3 bg-rose-50 border border-rose-100 rounded-2xl">
-          <p className="text-xl font-black text-[#DC2626]">{counts.absent}</p>
-          <p className="text-xs font-bold text-rose-700">Ausentes</p>
-        </div>
-        <div className="p-3 bg-blue-50 border border-blue-100 rounded-2xl">
-          <p className="text-xl font-black text-[#2563EB]">{counts.excused}</p>
-          <p className="text-xs font-bold text-blue-700">Excusas</p>
-        </div>
-      </div>
-
-      {/* Lista Agrupada Inset con Botones Táctiles Directos */}
-      <InsetGroup title="Listado de Estudiantes">
-        {students.map((student) => (
-          <div
-            key={student.id}
-            className="p-4 flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors"
+    <div className="space-y-5 max-w-xl md:max-w-3xl mx-auto pb-24">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-3 min-w-0">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate(-1)}
+            leftIcon={<ChevronLeft className="h-5 w-5" />}
           >
-            <div
-              className="min-w-0 flex-1 cursor-pointer"
-              onClick={() => setSelectedStudent(student)}
-            >
-              <p className="text-base font-bold text-slate-900 truncate">{student.name}</p>
-              <p className="text-xs text-slate-500 mt-0.5">Doc: {student.doc}</p>
-            </div>
-
-            {/* Botones de Selección Rápida P / T / A / E Grandes y Cómodos */}
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => updateStudentStatus(student.id, 'present')}
-                className={`h-10 w-10 rounded-2xl font-black text-sm transition-all active:scale-90 ${
-                  student.status === 'present'
-                    ? 'bg-[#16A34A] text-white shadow-sm shadow-emerald-500/30 animate-ios-pulse'
-                    : 'bg-slate-100 text-slate-500 hover:bg-emerald-50 hover:text-emerald-700'
-                }`}
-                title="Presente"
-              >
-                P
-              </button>
-              <button
-                type="button"
-                onClick={() => updateStudentStatus(student.id, 'late')}
-                className={`h-10 w-10 rounded-2xl font-black text-sm transition-all active:scale-90 ${
-                  student.status === 'late'
-                    ? 'bg-[#D97706] text-white shadow-sm shadow-amber-500/30 animate-ios-pulse'
-                    : 'bg-slate-100 text-slate-500 hover:bg-amber-50 hover:text-amber-700'
-                }`}
-                title="Tarde"
-              >
-                T
-              </button>
-              <button
-                type="button"
-                onClick={() => updateStudentStatus(student.id, 'absent')}
-                className={`h-10 w-10 rounded-2xl font-black text-sm transition-all active:scale-90 ${
-                  student.status === 'absent'
-                    ? 'bg-[#DC2626] text-white shadow-sm shadow-rose-500/30 animate-ios-pulse'
-                    : 'bg-slate-100 text-slate-500 hover:bg-rose-50 hover:text-rose-700'
-                }`}
-                title="Ausente"
-              >
-                A
-              </button>
-              <button
-                type="button"
-                onClick={() => updateStudentStatus(student.id, 'excused')}
-                className={`h-10 w-10 rounded-2xl font-black text-sm transition-all active:scale-90 ${
-                  student.status === 'excused'
-                    ? 'bg-[#2563EB] text-white shadow-sm shadow-blue-500/30 animate-ios-pulse'
-                    : 'bg-slate-100 text-slate-500 hover:bg-blue-50 hover:text-blue-700'
-                }`}
-                title="Excusado"
-              >
-                E
-              </button>
-            </div>
+            Volver
+          </Button>
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold text-slate-900 tracking-tight truncate">
+              {session ? `${session.subjectName} • ${session.groupName}` : 'Planilla de Asistencia'}
+            </h1>
+            <p className="text-xs text-slate-500 truncate">
+              {session
+                ? `${String(session.date).slice(0, 10)} • ${session.startTime.slice(0, 5)} a ${session.endTime.slice(0, 5)} • ${session.classroomName}`
+                : `Sesión: ${sessionId}`}
+            </p>
           </div>
-        ))}
-      </InsetGroup>
+        </div>
 
-      {/* Botón Guardar Flotante */}
-      <div className="pt-2">
-        <Button
-          variant="primary"
-          size="lg"
-          className="w-full font-bold shadow-lg shadow-sky-500/25"
-          onClick={handleSave}
-          leftIcon={<Save className="h-5 w-5" />}
-        >
-          Guardar Asistencia de la Clase
-        </Button>
+        {tab === 'sheet' && (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={markAllPresent}
+            leftIcon={<CheckCheck className="h-4 w-4 text-emerald-600" />}
+          >
+            Todos Presentes
+          </Button>
+        )}
       </div>
 
-      {/* Toast de Confirmación */}
-      {isSavedToast && (
-        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 bg-emerald-600 text-white px-5 py-2.5 rounded-full text-xs font-bold shadow-lg flex items-center gap-2 animate-in fade-in zoom-in-95">
-          <CheckCircle2 className="h-4 w-4" />
-          <span>¡Asistencia guardada exitosamente!</span>
+      <SegmentedControl
+        size="sm"
+        options={[
+          { value: 'sheet', label: `Planilla (${students.length})` },
+          { value: 'audit', label: `Auditoría (${auditMeta?.total ?? auditLogs.length})` },
+        ]}
+        value={tab}
+        onChange={(val) => setTab(val as 'sheet' | 'audit')}
+      />
+
+      {warningMsg && (
+        <div className="p-3.5 bg-amber-50 border border-amber-200 text-amber-800 rounded-2xl text-xs flex items-start gap-2">
+          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
+          <span>{warningMsg}</span>
         </div>
       )}
 
-      {/* BottomSheet de Detalle del Estudiante */}
-      <BottomSheet
-        isOpen={Boolean(selectedStudent)}
-        onClose={() => setSelectedStudent(null)}
-        title={selectedStudent?.name}
-        subtitle={`Documento: ${selectedStudent?.doc}`}
-      >
-        {selectedStudent && (
-          <div className="space-y-4">
-            <p className="text-xs text-slate-500">
-              Selecciona el estado individual o agrega una observación de asistencia:
+      {tab === 'sheet' ? (
+        <>
+          <Card glass className="border-sky-200/50 p-5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <Clock className="h-5 w-5 text-primary" />
+                <span className="text-sm font-bold text-slate-800">
+                  Control de Regla de 72 Horas y Periodos
+                </span>
+              </div>
+              <Badge variant="warning" size="md" dot>
+                Porcentaje: {data ? `${data.summary.attendancePercentage.toFixed(1)}%` : '0%'}
+              </Badge>
+            </div>
+            <p className="text-xs text-slate-500 mt-2 leading-relaxed">
+              {canAssignExcused
+                ? 'Tienes permiso para registrar excusas (requiere justificación >= 5 caracteres). Las sesiones en periodos cerrados están bloqueadas.'
+                : 'Los docentes registran Presente, Tardanza o Ausente dentro de 72h. Únicamente el Director de este grupo o el Administrador puede aprobar excusas (RN-ASI-03).'}
             </p>
-            <div className="grid grid-cols-2 gap-2">
-              <Button
-                variant={selectedStudent.status === 'present' ? 'primary' : 'outline'}
-                className={selectedStudent.status === 'present' ? 'bg-[#16A34A] hover:bg-emerald-700' : ''}
-                onClick={() => {
-                  updateStudentStatus(selectedStudent.id, 'present');
-                  setSelectedStudent(null);
-                }}
-              >
-                [P] Presente
-              </Button>
-              <Button
-                variant={selectedStudent.status === 'late' ? 'primary' : 'outline'}
-                className={selectedStudent.status === 'late' ? 'bg-[#D97706] hover:bg-amber-700' : ''}
-                onClick={() => {
-                  updateStudentStatus(selectedStudent.id, 'late');
-                  setSelectedStudent(null);
-                }}
-              >
-                [T] Tarde
-              </Button>
-              <Button
-                variant={selectedStudent.status === 'absent' ? 'primary' : 'outline'}
-                className={selectedStudent.status === 'absent' ? 'bg-[#DC2626] hover:bg-rose-700' : ''}
-                onClick={() => {
-                  updateStudentStatus(selectedStudent.id, 'absent');
-                  setSelectedStudent(null);
-                }}
-              >
-                [A] Ausente
-              </Button>
-              <Button
-                variant={selectedStudent.status === 'excused' ? 'primary' : 'outline'}
-                className={selectedStudent.status === 'excused' ? 'bg-[#2563EB] hover:bg-blue-700' : ''}
-                onClick={() => {
-                  updateStudentStatus(selectedStudent.id, 'excused');
-                  setSelectedStudent(null);
-                }}
-              >
-                [E] Excusado
-              </Button>
+
+            {(isAdmin || counts.excused > 0 || canAssignExcused) && (
+              <div className="mt-3 pt-3 border-t border-slate-100">
+                <Input
+                  label="Motivo general de modificación / excusa (Auditoría RN-ASI-03 / >72h):"
+                  placeholder="Ej: Corrección autorizada o excusa médica presentada por acudiente"
+                  value={auditReason}
+                  onChange={(e) => setAuditReason(e.target.value)}
+                  className="text-xs"
+                />
+              </div>
+            )}
+          </Card>
+
+          <div className="grid grid-cols-4 gap-2.5 text-center">
+            <div className="p-3 bg-emerald-50 border border-emerald-100 rounded-2xl">
+              <p className="text-xl font-black text-success">{counts.present}</p>
+              <p className="text-xs font-bold text-emerald-700">Presentes</p>
+            </div>
+            <div className="p-3 bg-amber-50 border border-amber-100 rounded-2xl">
+              <p className="text-xl font-black text-warning">{counts.late}</p>
+              <p className="text-xs font-bold text-amber-700">Tardes</p>
+            </div>
+            <div className="p-3 bg-rose-50 border border-rose-100 rounded-2xl">
+              <p className="text-xl font-black text-danger-vivid">{counts.absent}</p>
+              <p className="text-xs font-bold text-rose-700">Ausentes</p>
+            </div>
+            <div className="p-3 bg-sky-50 border border-sky-100 rounded-2xl">
+              <p className="text-xl font-black text-primary">{counts.excused}</p>
+              <p className="text-xs font-bold text-sky-700">Excusas</p>
             </div>
           </div>
-        )}
-      </BottomSheet>
+
+          {error && (
+            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          <AttendanceStudentList
+            students={students}
+            canAssignExcused={canAssignExcused}
+            unregisteredCount={counts.unregistered}
+            isSaving={isSaving}
+            onSelectStudent={(student) => {
+              setSelectedStudent(student);
+              setRemarksInput(student.remarks || '');
+            }}
+            onUpdateStatus={updateStudentStatus}
+            onSave={() => void handleSave()}
+          />
+        </>
+      ) : (
+        <AttendanceAuditTab
+          auditLogs={auditLogs}
+          auditMeta={auditMeta}
+          onPageChange={setAuditPage}
+        />
+      )}
+
+      <StudentAttendanceModal
+        selectedStudent={selectedStudent}
+        canAssignExcused={canAssignExcused}
+        remarksInput={remarksInput}
+        onRemarksChange={setRemarksInput}
+        onUpdateStatus={updateStudentStatus}
+        onClose={() => setSelectedStudent(null)}
+      />
+
+      {successMsg && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-success text-white px-5 py-3 rounded-2xl shadow-xl flex items-center gap-2 text-sm font-bold animate-in fade-in slide-in-from-top-4"
+        >
+          <CheckCircle2 className="h-5 w-5" />
+          <span>{successMsg}</span>
+        </div>
+      )}
     </div>
   );
 };

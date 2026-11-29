@@ -37,4 +37,14 @@ export const authService = {
     });
     return response.data;
   },
+
+  async getProfile() {
+    const response = await apiClient.get('/auth/profile');
+    return response.data;
+  },
+
+  async logout(): Promise<{ message: string }> {
+    const response = await apiClient.post('/auth/logout');
+    return response.data;
+  },
 };
