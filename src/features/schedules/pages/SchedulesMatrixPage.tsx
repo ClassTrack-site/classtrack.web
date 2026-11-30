@@ -1,25 +1,9 @@
 import React from 'react';
-import {
-  Badge,
-  Button,
-  Card,
-  InsetGroup,
-  InsetItem,
-  SegmentedControl,
-  Select,
-} from '@/shared/components/ui';
-import { Clock, Plus, Calendar, Loader2, Trash2, CheckCircle2 } from 'lucide-react';
+import { Loader2, CheckCircle2 } from 'lucide-react';
+import { Badge, Button, Card, PageHeader, Select } from '@/shared/components/ui';
 import { useSchedulesMatrix } from '../hooks/useSchedulesMatrix';
+import { SchedulesWeeklyGrid } from '../components/SchedulesWeeklyGrid';
 import { CreateScheduleSheet } from '../components/CreateScheduleSheet';
-
-const DAY_OPTIONS = [
-  { value: 1, label: 'Lun' },
-  { value: 2, label: 'Mar' },
-  { value: 3, label: 'Mié' },
-  { value: 4, label: 'Jue' },
-  { value: 5, label: 'Vie' },
-  { value: 6, label: 'Sáb' },
-] as const;
 
 export const SchedulesMatrixPage: React.FC = () => {
   const {
@@ -36,6 +20,7 @@ export const SchedulesMatrixPage: React.FC = () => {
     groups,
     classrooms,
     teachers,
+    calendarEvents,
     isLoading,
     error,
     toastMsg,
@@ -55,146 +40,124 @@ export const SchedulesMatrixPage: React.FC = () => {
     handleDeleteSchedule,
   } = useSchedulesMatrix();
 
-  const dayLabel = DAY_OPTIONS.find((d) => d.value === dayNumber)?.label || `Día ${dayNumber}`;
+  const selectedGroup = groups.find((g) => g.id === groupFilter);
+  const gridTitle = selectedGroup
+    ? `Horario de ${selectedGroup.name}`
+    : isSchoolAdmin
+      ? 'Horario institucional'
+      : 'Mi horario semanal';
 
   return (
-    <div className="space-y-5 max-w-2xl md:max-w-5xl mx-auto pb-12">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">Horarios Semanales</h1>
-          <p className="text-xs text-slate-500 font-medium">
-            Matriz horaria institucional • Prevención de choques de docente, aula, grupo y aforo
-          </p>
-        </div>
-        {isSchoolAdmin && (
-          <Button
-            variant="primary"
-            size="sm"
-            leftIcon={<Plus className="h-4 w-4" />}
-            onClick={handleOpenCreate}
-          >
-            Asignar
-          </Button>
-        )}
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="HORARIOS"
+        title="Una semana bien organizada."
+        subtitle="Consulta y administra las franjas de clase de tu institución."
+        action={
+          isSchoolAdmin ? (
+            <Button variant="primary" onClick={handleOpenCreate}>
+              Nueva franja
+            </Button>
+          ) : undefined
+        }
+      />
 
       {toastMsg && (
-        <Card className="p-3.5 bg-emerald-50 border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-          <span className="font-semibold">{toastMsg}</span>
+        <Card className="p-3.5 bg-success-soft border-success/20 text-success text-xs flex items-center gap-2">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span className="font-medium">{toastMsg}</span>
         </Card>
       )}
 
-      <SegmentedControl
-        options={[...DAY_OPTIONS]}
-        value={dayNumber}
-        onChange={(val) => setDayNumber(Number(val))}
-      />
-
-      <Card className="p-4">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <Select
-            label="Filtrar por Grupo"
-            value={groupFilter}
-            onChange={(e) => setGroupFilter(e.target.value)}
-            options={[
-              { value: '', label: 'Todos los grupos' },
-              ...groups.map((g) => ({ value: g.id, label: g.name })),
-            ]}
-          />
-          <Select
-            label="Filtrar por Aula"
-            value={classroomFilter}
-            onChange={(e) => setClassroomFilter(e.target.value)}
-            options={[
-              { value: '', label: 'Todas las aulas' },
-              ...classrooms.map((c) => ({ value: c.id, label: `${c.name} (Cap: ${c.capacity})` })),
-            ]}
-          />
-          {isSchoolAdmin && (
+      {/* Filtros en línea (Figma 09 · Horarios semanales) */}
+      <div className="space-y-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1 max-w-[740px]">
             <Select
-              label="Filtrar por Docente"
-              value={teacherFilter}
-              onChange={(e) => setTeacherFilter(e.target.value)}
+              variant="filter"
+              aria-label="Filtrar por grupo"
+              value={groupFilter}
+              onChange={(e) => setGroupFilter(e.target.value)}
               options={[
-                { value: '', label: 'Todos los docentes' },
-                ...teachers.map((t) => ({ value: t.id, label: `${t.firstName} ${t.lastName}` })),
+                { value: '', label: 'Todos los grupos' },
+                ...groups.map((g) => ({ value: g.id, label: `Grupo: ${g.name}` })),
               ]}
             />
-          )}
+            {isSchoolAdmin && (
+              <Select
+                variant="filter"
+                aria-label="Filtrar por docente"
+                value={teacherFilter}
+                onChange={(e) => setTeacherFilter(e.target.value)}
+                options={[
+                  { value: '', label: 'Todos los docentes' },
+                  ...teachers.map((t) => ({ value: t.id, label: `${t.firstName} ${t.lastName}` })),
+                ]}
+              />
+            )}
+            <Select
+              variant="filter"
+              aria-label="Filtrar por aula"
+              value={classroomFilter}
+              onChange={(e) => setClassroomFilter(e.target.value)}
+              options={[
+                { value: '', label: 'Todas las aulas' },
+                ...classrooms.map((c) => ({ value: c.id, label: c.name })),
+              ]}
+            />
+          </div>
+
+          <Badge variant="neutral" size="sm" className="self-start lg:self-center">
+            Vista semanal · {schedules.length} franjas
+          </Badge>
         </div>
-      </Card>
+
+        <p className="text-[11px] text-text-secondary">
+          Vigencia · Año lectivo {new Date().getFullYear()}
+        </p>
+      </div>
 
       {isLoading ? (
-        <div className="flex flex-col items-center justify-center min-h-[250px] gap-2">
-          <Loader2 className="h-8 w-8 text-primary animate-spin" />
-          <p className="text-xs text-slate-500 font-medium">Cargando malla de horarios...</p>
-        </div>
+        <Card className="p-12 flex flex-col items-center justify-center gap-3">
+          <Loader2 className="h-7 w-7 text-primary animate-spin" />
+          <p className="text-xs text-text-secondary">Cargando malla horaria...</p>
+        </Card>
       ) : error ? (
-        <Card className="p-6 text-center space-y-2">
-          <p className="text-sm text-rose-600 font-medium">{error}</p>
+        <Card className="p-8 text-center space-y-3">
+          <p className="text-sm text-danger font-medium">{error}</p>
           <Button size="sm" variant="secondary" onClick={() => void fetchSchedules()}>
             Reintentar
           </Button>
         </Card>
-      ) : schedules.length > 0 ? (
-        <InsetGroup title={`Clases programadas (${dayLabel}) • ${schedules.length} franjas`}>
-          {schedules.map((s) => (
-            <InsetItem
-              key={s.id}
-              title={`${s.subjectName} • ${s.groupName}`}
-              subtitle={`${s.startTime.slice(0, 5)} - ${s.endTime.slice(0, 5)} • ${s.classroomName} (Cap. ${s.classroomCapacity}) • Prof. ${s.teacherFirstName} ${s.teacherLastName} • Desde ${String(s.validFrom).slice(0, 10)}${s.validTo ? ` hasta ${String(s.validTo).slice(0, 10)}` : ''}`}
-              icon={<Clock className="h-4 w-4" />}
-              trailing={
-                <div className="flex items-center gap-2">
-                  <Badge variant={s.isActive ? 'present' : 'neutral'} size="sm">
-                    {s.isActive ? 'Activo' : 'Inactivo'}
-                  </Badge>
-                  {isSchoolAdmin && (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      title="Desactivar franja horaria"
-                      aria-label={`Desactivar franja horaria de ${s.subjectName} ${s.groupName}`}
-                      onClick={() => void handleDeleteSchedule(s)}
-                    >
-                      <Trash2 className="h-3.5 w-3.5 text-rose-500" />
-                    </Button>
-                  )}
-                </div>
-              }
-            />
-          ))}
-        </InsetGroup>
       ) : (
-        <div className="p-8 text-center bg-white rounded-3xl border border-black/[0.04]">
-          <Calendar className="h-8 w-8 mx-auto text-slate-300 mb-2" />
-          <p className="text-sm font-semibold text-slate-600">
-            No hay clases programadas para los filtros actuales.
-          </p>
-          {isSchoolAdmin && (
-            <p className="text-xs text-slate-400 mt-1">
-              Usa el botón &quot;Asignar&quot; para crear una franja horaria con validación de conflictos.
-            </p>
-          )}
-        </div>
+        <SchedulesWeeklyGrid
+          schedules={schedules}
+          calendarEvents={calendarEvents}
+          dayNumber={dayNumber}
+          onSelectDay={setDayNumber}
+          title={gridTitle}
+          isSchoolAdmin={isSchoolAdmin}
+          onDeleteSchedule={(item) => void handleDeleteSchedule(item)}
+        />
       )}
 
-      <CreateScheduleSheet
-        isOpen={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
-        groups={groups}
-        classrooms={classrooms}
-        selectedGroupId={selectedGroupForCreate}
-        onGroupChange={(nextId) => void handleGroupChangeForCreate(nextId)}
-        groupAssignments={groupAssignments}
-        isLoadingAssignments={isLoadingAssignments}
-        form={createForm}
-        onChange={setCreateForm}
-        onSubmit={handleCreateSchedule}
-        isSubmitting={isSubmitting}
-        error={modalError}
-      />
+      {isSchoolAdmin && (
+        <CreateScheduleSheet
+          isOpen={isCreateOpen}
+          onClose={() => setIsCreateOpen(false)}
+          selectedGroupId={selectedGroupForCreate}
+          onGroupChange={(val) => void handleGroupChangeForCreate(val)}
+          groups={groups}
+          groupAssignments={groupAssignments}
+          isLoadingAssignments={isLoadingAssignments}
+          classrooms={classrooms}
+          form={createForm}
+          onChange={setCreateForm}
+          onSubmit={handleCreateSchedule}
+          isSubmitting={isSubmitting}
+          error={modalError}
+        />
+      )}
     </div>
   );
 };

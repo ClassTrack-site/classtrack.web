@@ -5,3 +5,6 @@ export * from './Badge';
 export * from './Card';
 export * from './SegmentedControl';
 export * from './BottomSheet';
+export * from './PageHeader';
+export * from './PaginationBar';
+export * from './StatCard';

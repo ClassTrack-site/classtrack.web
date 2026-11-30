@@ -3,14 +3,28 @@ import { cn } from '@/shared/utils/cn';
 
 interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   glass?: boolean;
+  tone?: 'surface' | 'subtle' | 'primary' | 'soft-blue';
 }
 
-export function Card({ className, glass = false, children, ...props }: CardProps) {
+export function Card({
+  className,
+  glass = false,
+  tone = 'surface',
+  children,
+  ...props
+}: CardProps) {
+  const tones = {
+    surface: 'bg-surface border border-border/80',
+    subtle: 'bg-surface-subtle border border-border/60',
+    primary: 'bg-primary text-on-primary border border-primary',
+    'soft-blue': 'bg-hero-soft border border-primary-subtle-border/40',
+  };
+
   return (
     <div
       className={cn(
-        'rounded-2xl md:rounded-3xl border border-black/[0.04] p-4 md:p-6 transition-all duration-300 ios-hover-card',
-        glass ? 'ios-glass shadow-xs' : 'bg-white shadow-xs shadow-slate-900/5',
+        'rounded-[18px] p-5 sm:p-6 transition-all duration-200',
+        glass ? 'ios-glass border border-border-subtle/60' : tones[tone],
         className,
       )}
       {...props}
@@ -35,18 +49,14 @@ export function InsetGroup({
   return (
     <div className={cn('w-full my-3', className)} {...props}>
       {title && (
-        <h3 className="px-4 mb-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+        <h3 className="px-1 mb-2 text-[10px] font-semibold text-text-secondary uppercase tracking-wider">
           {title}
         </h3>
       )}
-      <div className="bg-white rounded-2xl md:rounded-3xl border border-black/[0.04] shadow-xs shadow-slate-900/5 overflow-hidden divide-y divide-slate-100">
+      <div className="bg-surface rounded-[18px] border border-border/80 overflow-hidden divide-y divide-border-subtle">
         {children}
       </div>
-      {footer && (
-        <p className="px-4 mt-2 text-xs text-slate-400">
-          {footer}
-        </p>
-      )}
+      {footer && <p className="px-1 mt-2 text-xs text-text-secondary">{footer}</p>}
     </div>
   );
 }
@@ -63,7 +73,7 @@ interface InsetItemProps extends React.HTMLAttributes<HTMLDivElement> {
 
 export function InsetItem({
   icon,
-  iconBg = 'bg-primary-soft text-primary-text-on-soft',
+  iconBg = 'bg-primary-soft text-primary-hover',
   title,
   subtitle,
   trailing,
@@ -94,7 +104,8 @@ export function InsetItem({
       onKeyDown={clickable ? handleKeyDown : onKeyDown}
       className={cn(
         'flex items-center justify-between gap-3 px-4 py-3.5 transition-colors',
-        clickable && 'cursor-pointer hover:bg-slate-50 active:bg-slate-100/70 focus-visible:outline-2 focus-visible:outline-primary',
+        clickable &&
+          'cursor-pointer hover:bg-primary-tint active:bg-primary-soft/50 focus-visible:outline-2 focus-visible:outline-primary',
         className,
       )}
       {...props}
@@ -103,7 +114,7 @@ export function InsetItem({
         {icon && (
           <div
             className={cn(
-              'h-9 w-9 rounded-xl flex items-center justify-center shrink-0 text-sm font-semibold',
+              'h-9 w-9 rounded-[10px] flex items-center justify-center shrink-0 text-sm font-semibold',
               iconBg,
             )}
           >
@@ -111,9 +122,9 @@ export function InsetItem({
           </div>
         )}
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-slate-900 truncate">{title}</p>
+          <p className="text-[13px] font-medium text-text-primary truncate">{title}</p>
           {subtitle && (
-            <p className="text-xs text-slate-500 truncate mt-0.5">{subtitle}</p>
+            <p className="text-[11px] text-text-secondary truncate mt-0.5">{subtitle}</p>
           )}
         </div>
       </div>

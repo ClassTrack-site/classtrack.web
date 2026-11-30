@@ -27,8 +27,8 @@ export function SegmentedControl<T extends string | number>({
     <div
       role="tablist"
       className={cn(
-        'relative flex items-center p-1 bg-slate-200/70 rounded-2xl select-none',
-        size === 'sm' ? 'h-9 text-xs' : 'h-11 text-sm',
+        'relative flex items-center p-1 bg-surface-muted/85 rounded-[10px] select-none',
+        size === 'sm' ? 'h-9 text-xs' : 'h-10 text-[12px]',
         className,
       )}
     >
@@ -42,14 +42,14 @@ export function SegmentedControl<T extends string | number>({
             aria-selected={isSelected}
             onClick={() => onChange(option.value)}
             className={cn(
-              'relative flex-1 flex items-center justify-center gap-1.5 h-full px-3 font-semibold rounded-xl transition-all duration-300 cursor-pointer',
+              'relative flex-1 flex items-center justify-center gap-1.5 h-full px-3 rounded-[8px] transition-all duration-200 cursor-pointer whitespace-nowrap',
               isSelected
-                ? 'bg-white text-slate-900 shadow-xs shadow-black/10 scale-[1.01]'
-                : 'text-slate-500 hover:text-slate-800 active:scale-[0.97]',
+                ? 'bg-surface text-text-primary font-semibold shadow-control-active'
+                : 'text-text-body hover:text-text-primary font-medium',
             )}
           >
             {option.icon && (
-              <span className={cn('shrink-0', isSelected ? 'text-primary' : 'text-slate-400')}>
+              <span className={cn('shrink-0', isSelected ? 'text-primary' : 'text-text-secondary')}>
                 {option.icon}
               </span>
             )}
@@ -57,10 +57,10 @@ export function SegmentedControl<T extends string | number>({
             {option.badge !== undefined && (
               <span
                 className={cn(
-                  'ml-1 px-1.5 py-0.2 text-[10px] rounded-full font-bold',
+                  'ml-1 px-1.5 py-0.5 text-[10px] rounded-[6px] font-semibold',
                   isSelected
-                    ? 'bg-primary-soft text-primary-text-on-soft'
-                    : 'bg-slate-300/80 text-slate-600',
+                    ? 'bg-primary-soft text-primary-hover'
+                    : 'bg-surface text-text-secondary',
                 )}
               >
                 {option.badge}

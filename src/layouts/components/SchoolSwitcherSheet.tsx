@@ -1,7 +1,7 @@
 import React from 'react';
 import { BottomSheet, Badge, InsetGroup, InsetItem } from '@/shared/components/ui';
 import type { UserSchoolProfile } from '@/shared/types/auth.types';
-import { School } from 'lucide-react';
+import { Building2 } from 'lucide-react';
 
 interface SchoolSwitcherSheetProps {
   isOpen: boolean;
@@ -22,7 +22,7 @@ export const SchoolSwitcherSheet: React.FC<SchoolSwitcherSheetProps> = ({
     <BottomSheet
       isOpen={isOpen}
       onClose={onClose}
-      title="Cambiar de Colegio"
+      title="Cambiar de colegio"
       subtitle="Selecciona la institución con la que deseas operar"
     >
       <div className="space-y-3">
@@ -34,7 +34,7 @@ export const SchoolSwitcherSheet: React.FC<SchoolSwitcherSheetProps> = ({
                 key={profile.schoolId}
                 title={profile.schoolName}
                 subtitle={`Rol: ${profile.role}`}
-                icon={<School className="h-4 w-4" />}
+                icon={<Building2 className="h-4 w-4" />}
                 clickable={!isCurrent}
                 onClick={() => {
                   onSwitchProfile(profile);

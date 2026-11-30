@@ -23,10 +23,10 @@ export const PageLoader: React.FC<PageLoaderProps> = ({
         className,
       )}
     >
-      <div className="h-12 w-12 rounded-2xl bg-surface shadow-xs flex items-center justify-center text-primary">
-        <Loader2 className="h-6 w-6 animate-spin" />
+      <div className="h-11 w-11 rounded-[14px] bg-surface border border-border flex items-center justify-center text-primary">
+        <Loader2 className="h-5 w-5 animate-spin" />
       </div>
-      <p className="text-xs font-semibold text-slate-500 tracking-tight">{message}</p>
+      <p className="text-xs font-medium text-text-secondary tracking-tight">{message}</p>
     </div>
   );
 };

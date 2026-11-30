@@ -3,43 +3,69 @@ import { Outlet, useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '@/shared/hooks/useAuth';
 import { TopNavBar } from '@/shared/components/navigation/TopNavBar';
 import { BottomTabBar, type TabItem } from '@/shared/components/navigation/BottomTabBar';
-import { Badge } from '@/shared/components/ui';
 import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
 import {
   Calendar,
   Clock,
   Users,
-  LayoutDashboard,
+  LayoutGrid,
   BookOpen,
   Building2,
-  ChevronDown,
-  GraduationCap,
   CheckCircle2,
   Bell,
+  Upload,
+  FileText,
+  MoreHorizontal,
 } from 'lucide-react';
 import {
   getDesktopNavItems,
   getMobileTabConfigs,
+  resolveBreadcrumbLabel,
   type NavIconKey,
 } from './navigationConfig';
+import { DesktopSidebar } from './components/DesktopSidebar';
+import { DesktopTopHeader } from './components/DesktopTopHeader';
+import { MobileNavigationDrawers } from './components/MobileNavigationDrawers';
 import { ProfileSheet } from './components/ProfileSheet';
 import { SchoolSwitcherSheet } from './components/SchoolSwitcherSheet';
 
-const MOBILE_TAB_ICONS: Record<NavIconKey, React.ReactNode> = {
-  dashboard: <LayoutDashboard className="h-5 w-5" />,
-  users: <Users className="h-5 w-5" />,
-  academic: <BookOpen className="h-5 w-5" />,
-  schedules: <Clock className="h-5 w-5" />,
-  sessions: <Calendar className="h-5 w-5" />,
-  imports: <BookOpen className="h-5 w-5" />,
-  reports: <BookOpen className="h-5 w-5" />,
-  notifications: <Bell className="h-5 w-5" />,
-  teacher_today: <Calendar className="h-5 w-5" />,
-  my_group: <GraduationCap className="h-5 w-5" />,
-  student_schedule: <Calendar className="h-5 w-5" />,
-  student_attendance: <CheckCircle2 className="h-5 w-5" />,
-  schools: <Building2 className="h-5 w-5" />,
+const NAV_ICONS: Record<NavIconKey, React.ComponentType<{ className?: string }>> = {
+  dashboard: LayoutGrid,
+  users: Users,
+  academic: BookOpen,
+  schedules: Calendar,
+  sessions: Clock,
+  imports: Upload,
+  reports: FileText,
+  notifications: Bell,
+  teacher_today: LayoutGrid,
+  my_group: Users,
+  student_schedule: Calendar,
+  student_attendance: CheckCircle2,
+  schools: Building2,
 };
+
+function getRoleSubtitle(
+  role: string | undefined,
+  isGlobalAdmin: boolean | undefined,
+  isGroupDirector: boolean | undefined,
+): string {
+  if (isGlobalAdmin) return 'Superadministrador';
+  if (role === 'school_admin') return 'Administrador del colegio';
+  if (role === 'teacher') return isGroupDirector ? 'Docente · Dirección de grupo' : 'Docente';
+  if (role === 'student') return 'Estudiante';
+  return 'Usuario';
+}
+
+function getFooterWorkspaceLabel(
+  role: string | undefined,
+  isGlobalAdmin: boolean | undefined,
+): string {
+  if (isGlobalAdmin) return 'Administración global';
+  if (role === 'teacher') return 'Espacio docente';
+  if (role === 'student') return 'Tu espacio personal';
+  return 'Gestión institucional';
+}
 
 export const DashboardLayout: React.FC = () => {
   const { user, activeProfile, availableProfiles, switchProfile, logout } = useAuth();
@@ -47,123 +73,161 @@ export const DashboardLayout: React.FC = () => {
   const location = useLocation();
   const [isProfileSheetOpen, setIsProfileSheetOpen] = useState(false);
   const [isSchoolSwitcherOpen, setIsSchoolSwitcherOpen] = useState(false);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
 
   const role = activeProfile?.role;
   const isGlobalAdmin = user?.isGlobalAdmin;
   const isGroupDirector = activeProfile?.isGroupDirector;
+  const currentYear = new Date().getFullYear();
 
   const desktopNavItems = getDesktopNavItems(role, isGlobalAdmin, isGroupDirector);
-  const mobileTabs: TabItem[] = getMobileTabConfigs(
+  const mobileBaseTabs: TabItem[] = getMobileTabConfigs(
     role,
     isGlobalAdmin,
     isGroupDirector,
-  ).map((tab) => ({
-    id: tab.id,
-    label: tab.label,
-    icon: MOBILE_TAB_ICONS[tab.iconKey],
-  }));
+  ).map((tab) => {
+    const Icon = NAV_ICONS[tab.iconKey];
+    return { id: tab.id, label: tab.label, icon: <Icon className="h-5 w-5" /> };
+  });
+
+  const canSwitchSchool = availableProfiles.length > 1;
+  const needsMoreTab = desktopNavItems.length > mobileBaseTabs.length || canSwitchSchool;
+  const mobileTabs: TabItem[] = needsMoreTab
+    ? [...mobileBaseTabs, { id: '__more__', label: 'Más', icon: <MoreHorizontal className="h-5 w-5" /> }]
+    : mobileBaseTabs;
 
   const activeTabId =
-    mobileTabs.find((t) => location.pathname.startsWith(t.id))?.id || mobileTabs[0]?.id;
+    mobileBaseTabs.find((t) => location.pathname.startsWith(t.id))?.id ||
+    (isMoreMenuOpen ? '__more__' : mobileBaseTabs[0]?.id);
+
+  const breadcrumbParent = isGlobalAdmin
+    ? 'Plataforma'
+    : activeProfile?.schoolName || 'ClassTrack';
+  const breadcrumbCurrent = resolveBreadcrumbLabel(location.pathname, desktopNavItems);
+
+  const fullName = user ? `${user.firstName} ${user.lastName}`.trim() || user.email : 'Usuario';
+  const profileDisplayName =
+    isGlobalAdmin && fullName === user?.email ? 'Administración global' : fullName;
+  const roleSubtitle = getRoleSubtitle(role, isGlobalAdmin, isGroupDirector);
 
   return (
-    <div className="min-h-screen bg-background flex flex-col font-sans pb-20 sm:pb-8">
-      {/* Top Navigation Bar con Glassmorphism */}
-      <TopNavBar
-        leading={
-          <div className="flex items-center gap-2.5">
-            <img
-              src="/favicon.png"
-              alt="ClassTrack"
-              className="h-8 w-8 rounded-xl object-contain shadow-xs"
-            />
-            <img
-              src="/logo.png"
-              alt="ClassTrack"
-              className="h-7 w-auto object-contain hidden sm:inline"
-            />
-          </div>
+    <div className="min-h-screen bg-background flex font-sans">
+      <DesktopSidebar
+        homePath={desktopNavItems[0]?.to || '/'}
+        sectionLabel={isGlobalAdmin ? 'PLATAFORMA' : 'ESPACIO ACADÉMICO'}
+        institutionName={
+          isGlobalAdmin ? 'ClassTrack SaaS' : activeProfile?.schoolName || 'Institución'
         }
-        centerNode={
-          activeProfile ? (
-            <button
-              type="button"
-              onClick={() => {
-                if (availableProfiles.length > 1 || isGlobalAdmin) {
-                  setIsSchoolSwitcherOpen(true);
-                }
-              }}
-              className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/70 hover:bg-white border border-black/[0.04] rounded-full shadow-xs active:scale-98 transition-all cursor-pointer"
-            >
-              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="text-xs font-semibold text-slate-800 truncate max-w-[150px] sm:max-w-[240px]">
-                {activeProfile.schoolName}
-              </span>
-              {(availableProfiles.length > 1 || isGlobalAdmin) && (
-                <ChevronDown className="h-3 w-3 text-slate-400" />
-              )}
-            </button>
-          ) : isGlobalAdmin ? (
-            <Badge variant="sky">Super Administrador SaaS</Badge>
-          ) : null
+        institutionSubtitle={
+          isGlobalAdmin ? 'Administración global' : `Año lectivo ${currentYear}`
         }
-        trailing={
-          <button
-            type="button"
-            onClick={() => setIsProfileSheetOpen(true)}
-            className="h-8 w-8 rounded-full bg-sky-100 text-primary-text-on-soft font-bold text-xs flex items-center justify-center hover:bg-sky-200 transition-colors cursor-pointer border border-sky-200"
-            aria-label="Perfil de usuario"
-          >
-            {user?.firstName?.charAt(0) || 'U'}
-          </button>
-        }
+        canSwitchSchool={canSwitchSchool}
+        onOpenSchoolSwitcher={() => setIsSchoolSwitcherOpen(true)}
+        navItems={desktopNavItems}
+        currentPath={location.pathname}
+        navIcons={NAV_ICONS}
+        onOpenHelp={() => setIsHelpOpen(true)}
+        onOpenProfile={() => setIsProfileSheetOpen(true)}
+        profileDisplayName={profileDisplayName}
+        profileRoleSubtitle={roleSubtitle}
       />
 
-      {/* Navegación Desktop (Píldoras tipo iOS debajo de TopBar) */}
-      <nav
-        aria-label="Navegación principal"
-        className="hidden sm:block border-b border-black/[0.04] bg-white/40 backdrop-blur-md"
-      >
-        <div className="max-w-7xl mx-auto px-4 py-2 flex items-center gap-1 overflow-x-auto">
-          {desktopNavItems.map((item) => {
-            const isActive = item.exact
-              ? location.pathname === item.to
-              : location.pathname.startsWith(item.to);
-            return (
+      <div className="flex-1 flex flex-col min-w-0">
+        <div className="md:hidden">
+          <TopNavBar
+            leading={
               <Link
-                key={item.to}
-                to={item.to}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-                  item.iconKey === 'notifications' ? 'flex items-center gap-1 ' : ''
-                }${
-                  isActive
-                    ? 'bg-primary text-white shadow-xs'
-                    : 'text-slate-600 hover:bg-white/80'
-                }`}
+                to={desktopNavItems[0]?.to || '/'}
+                className="text-[18px] font-semibold tracking-tight text-text-primary"
               >
-                {item.iconKey === 'notifications' && <Bell className="h-3.5 w-3.5" />}
-                {item.label}
+                ClassTrack
               </Link>
-            );
-          })}
+            }
+            centerNode={
+              <span className="text-[12px] font-medium text-text-secondary truncate max-w-[170px]">
+                {breadcrumbParent}
+              </span>
+            }
+            trailing={
+              <div className="flex items-center gap-1.5">
+                {role === 'school_admin' && (
+                  <button
+                    type="button"
+                    aria-label="Notificaciones"
+                    onClick={() => navigate('/notifications')}
+                    className="h-8 w-8 rounded-[10px] hover:bg-surface-subtle text-text-body flex items-center justify-center cursor-pointer"
+                  >
+                    <Bell className="h-4.5 w-4.5" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setIsProfileSheetOpen(true)}
+                  className="h-8 w-8 rounded-full bg-primary-soft text-primary-hover font-semibold text-xs flex items-center justify-center cursor-pointer"
+                  aria-label="Perfil de usuario"
+                >
+                  {user?.firstName?.charAt(0) || 'U'}
+                </button>
+              </div>
+            }
+          />
         </div>
-      </nav>
 
-      {/* Contenedor Principal de la Vista con animación de entrada fluida */}
-      <main key={location.pathname} className="flex-1 max-w-7xl mx-auto w-full px-4 pt-4 animate-ios-slide">
-        <ErrorBoundary>
-          <Outlet />
-        </ErrorBoundary>
-      </main>
+        <DesktopTopHeader
+          breadcrumbParent={breadcrumbParent}
+          breadcrumbCurrent={breadcrumbCurrent}
+          currentYear={currentYear}
+          notificationAriaLabel={role === 'school_admin' ? 'Ir a notificaciones' : 'Opciones de cuenta'}
+          onBellClick={() => {
+            if (role === 'school_admin') navigate('/notifications');
+            else setIsProfileSheetOpen(true);
+          }}
+        />
 
-      {/* Barra de Navegación Inferior (Móvil) */}
+        <main
+          key={location.pathname}
+          className="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-10 pt-6 pb-24 md:py-9 animate-ios-slide"
+        >
+          <ErrorBoundary>
+            <Outlet />
+          </ErrorBoundary>
+        </main>
+
+        <footer className="hidden md:flex items-center justify-between px-6 lg:px-10 py-5 max-w-[1200px] w-full mx-auto text-[10px] text-text-secondary">
+          <span>ClassTrack / {getFooterWorkspaceLabel(role, isGlobalAdmin)}</span>
+          <span>
+            {activeProfile?.schoolSlug ? `${activeProfile.schoolSlug} · ` : ''}Año lectivo{' '}
+            {currentYear}
+          </span>
+        </footer>
+      </div>
+
       <BottomTabBar
         tabs={mobileTabs}
-        activeTab={activeTabId}
-        onChange={(tabId) => navigate(tabId)}
+        activeTab={activeTabId || ''}
+        onChange={(tabId) => {
+          if (tabId === '__more__') setIsMoreMenuOpen(true);
+          else navigate(tabId);
+        }}
       />
 
-      {/* BottomSheet de Perfil y Cierre de Sesión */}
+      <MobileNavigationDrawers
+        isMoreOpen={isMoreMenuOpen}
+        onCloseMore={() => setIsMoreMenuOpen(false)}
+        isHelpOpen={isHelpOpen}
+        onCloseHelp={() => setIsHelpOpen(false)}
+        breadcrumbParent={breadcrumbParent}
+        navItems={desktopNavItems}
+        navIcons={NAV_ICONS}
+        onNavigate={(path) => navigate(path)}
+        canSwitchSchool={canSwitchSchool}
+        activeSchoolName={activeProfile?.schoolName}
+        roleSubtitle={roleSubtitle}
+        onOpenSchoolSwitcher={() => setIsSchoolSwitcherOpen(true)}
+        onOpenProfile={() => setIsProfileSheetOpen(true)}
+      />
+
       <ProfileSheet
         isOpen={isProfileSheetOpen}
         onClose={() => setIsProfileSheetOpen(false)}
@@ -172,7 +236,6 @@ export const DashboardLayout: React.FC = () => {
         onLogout={logout}
       />
 
-      {/* BottomSheet Selector de Colegio (Solo si tiene múltiples perfiles o Super Admin) */}
       <SchoolSwitcherSheet
         isOpen={isSchoolSwitcherOpen}
         onClose={() => setIsSchoolSwitcherOpen(false)}

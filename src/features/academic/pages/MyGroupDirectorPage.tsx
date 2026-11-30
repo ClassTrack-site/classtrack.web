@@ -1,22 +1,10 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  Card,
-  Badge,
-  Button,
-  InsetGroup,
-  InsetItem,
-  SegmentedControl,
-} from '@/shared/components/ui';
-import {
-  GraduationCap,
-  Download,
-  Calendar,
-  ChevronRight,
-  Loader2,
-  AlertCircle,
-} from 'lucide-react';
+import { Loader2, AlertCircle } from 'lucide-react';
+import { Badge, Button, Card, PageHeader } from '@/shared/components/ui';
 import { useMyGroupDirector } from '../hooks/useMyGroupDirector';
+import { GroupDirectorListCard } from '../components/GroupDirectorListCard';
+import { GroupGuardianPanel } from '../components/GroupGuardianPanel';
 import { StudentGuardianSheet } from '../components/StudentGuardianSheet';
 
 export const MyGroupDirectorPage: React.FC = () => {
@@ -26,7 +14,6 @@ export const MyGroupDirectorPage: React.FC = () => {
     students,
     groupSessions,
     selectedStudent,
-    setSelectedStudent,
     studentProfile,
     isLoadingStudentProfile,
     activeTab,
@@ -41,19 +28,32 @@ export const MyGroupDirectorPage: React.FC = () => {
     downloadStudentBoletin,
   } = useMyGroupDirector();
 
+  const [studentQuery, setStudentQuery] = useState('');
+  const [isMobileGuardianOpen, setIsMobileGuardianOpen] = useState(false);
+
+  const filteredStudents = useMemo(() => {
+    const q = studentQuery.trim().toLowerCase();
+    if (!q) return students;
+    return students.filter(
+      (st) =>
+        `${st.firstName} ${st.lastName}`.toLowerCase().includes(q) ||
+        st.documentNumber.toLowerCase().includes(q),
+    );
+  }, [students, studentQuery]);
+
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[300px] gap-2">
-        <Loader2 className="h-8 w-8 text-primary animate-spin" />
-        <p className="text-xs text-slate-500 font-medium">Cargando directorio de tu grupo...</p>
+        <Loader2 className="h-7 w-7 text-primary animate-spin" />
+        <p className="text-xs text-text-secondary font-medium">Cargando directorio de tu grupo...</p>
       </div>
     );
   }
 
   if (!group) {
     return (
-      <Card className="p-6 text-center space-y-2 max-w-md mx-auto">
-        <p className="text-sm text-slate-700 font-medium">
+      <Card className="p-8 text-center space-y-3 max-w-md mx-auto">
+        <p className="text-sm text-text-primary font-medium">
           {error || 'No tienes un grupo asignado como director.'}
         </p>
         <Button size="sm" variant="secondary" onClick={() => void fetchGroupData()}>
@@ -64,146 +64,99 @@ export const MyGroupDirectorPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-5 max-w-2xl md:max-w-4xl mx-auto pb-16">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
-              Monitoreo: {group.name}
-            </h1>
-            <Badge variant="sky" size="sm">
-              Año {group.schoolYear}
-            </Badge>
-          </div>
-          <p className="text-xs text-slate-500 font-medium mt-0.5">
-            Director:{' '}
-            {group.directorFirstName
-              ? `${group.directorFirstName} ${group.directorLastName}`
-              : 'Asignado'}{' '}
-            • {students.length} Estudiantes Matriculados
-          </p>
-        </div>
-
-        <Button
-          variant="secondary"
-          size="sm"
-          className="font-bold self-start md:self-auto"
-          leftIcon={
-            isDownloading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Download className="h-4 w-4" />
-            )
-          }
-          disabled={isDownloading}
-          onClick={() => void downloadGroupReport()}
-        >
-          {isDownloading ? 'Generando Excel...' : 'Descargar Consolidado (Excel)'}
-        </Button>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="MI GRUPO"
+        title="Un grupo. Muchas posibilidades."
+        subtitle={`Acompaña a los estudiantes de ${group.name} y a sus familias.`}
+        action={
+          <Button
+            variant="primary"
+            disabled={isDownloading}
+            onClick={() => void downloadGroupReport()}
+            isLoading={isDownloading}
+          >
+            Exportar consolidado
+          </Button>
+        }
+      />
 
       {error && (
-        <Card className="p-4 bg-rose-50 border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+        <Card className="p-4 bg-danger-soft text-danger text-xs flex items-center gap-2">
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{error}</span>
         </Card>
       )}
 
-      <SegmentedControl
-        options={[
-          { value: 'students', label: `Estudiantes (${students.length})` },
-          { value: 'sessions', label: `Sesiones Recientes (${groupSessions.length})` },
-        ]}
-        value={activeTab}
-        onChange={(val) => setActiveTab(val as 'students' | 'sessions')}
-      />
+      {/* Tarjeta resumen horizontal del grupo (Figma 15 · Dirección de grupo) */}
+      <Card className="p-6 grid grid-cols-1 sm:grid-cols-3 gap-6 items-center">
+        <div className="sm:border-r sm:border-border-control sm:pr-6">
+          <p className="text-[36px] sm:text-[42px] font-semibold text-primary leading-none tracking-tight">
+            {group.name}
+          </p>
+          <p className="text-[13px] text-text-secondary mt-2">
+            Grado {group.grade} · Año lectivo {group.schoolYear}
+          </p>
+        </div>
 
-      {activeTab === 'students' && (
-        <InsetGroup
-          title="Listado Oficial de Alumnos"
-          footer="Toca un estudiante para consultar el contacto de su acudiente o exportar su boletín individual consolidado."
-        >
-          {students.length === 0 ? (
-            <div className="p-6 text-center text-xs text-slate-500">
-              No hay estudiantes matriculados en este grupo.
-            </div>
-          ) : (
-            students.map((st) => (
-              <InsetItem
-                key={st.id}
-                clickable
-                onClick={() => void handleOpenStudentDetail(st)}
-                title={`${st.firstName} ${st.lastName}`}
-                subtitle={`Doc: ${st.documentType} ${st.documentNumber} • ${st.email}`}
-                icon={<GraduationCap className="h-4 w-4" />}
-                iconBg="bg-sky-100 text-primary"
-                trailing={
-                  <div className="flex items-center gap-2">
-                    <Badge variant="present" size="sm">
-                      Matriculado
-                    </Badge>
-                    <ChevronRight className="h-4 w-4 text-slate-400" />
-                  </div>
-                }
-              />
-            ))
-          )}
-        </InsetGroup>
-      )}
+        <div>
+          <p className="text-[34px] font-semibold text-text-primary leading-none tabular-nums">
+            {students.length}
+          </p>
+          <p className="text-[12px] text-text-secondary mt-2">Estudiantes matriculados</p>
+        </div>
 
-      {activeTab === 'sessions' && (
-        <InsetGroup
-          title="Sesiones del Grupo (Últimos 7 días)"
-          footer="Como Director de Grupo puedes justificar excusas médicas/familiares dentro de las 72 horas."
-        >
-          {groupSessions.length === 0 ? (
-            <div className="p-6 text-center text-xs text-slate-500">
-              No hay sesiones registradas para este grupo en los últimos 7 días.
-            </div>
-          ) : (
-            groupSessions.map((ses) => (
-              <InsetItem
-                key={ses.id}
-                clickable={ses.status !== 'cancelled' && ses.status !== 'rescheduled'}
-                onClick={() => navigate(`/sessions/${ses.id}/attendance`)}
-                title={`${ses.subjectName} • ${String(ses.date).slice(0, 10)}`}
-                subtitle={`${ses.startTime.slice(0, 5)}-${ses.endTime.slice(0, 5)} • ${ses.classroomName} • Prof. ${ses.teacherFirstName} ${ses.teacherLastName}`}
-                icon={<Calendar className="h-4 w-4" />}
-                trailing={
-                  <Badge
-                    variant={
-                      ses.status === 'completed'
-                        ? 'present'
-                        : ses.status === 'cancelled'
-                          ? 'absent'
-                          : ses.status === 'rescheduled'
-                            ? 'warning'
-                            : 'sky'
-                    }
-                    size="sm"
-                  >
-                    {ses.status === 'completed'
-                      ? 'Completada'
-                      : ses.status === 'cancelled'
-                        ? 'Cancelada'
-                        : ses.status === 'rescheduled'
-                          ? 'Reprogramada'
-                          : 'Programada'}
-                  </Badge>
-                }
-              />
-            ))
-          )}
-        </InsetGroup>
-      )}
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-[18px] font-semibold text-text-primary">
+              {group.directorFirstName
+                ? `${group.directorFirstName} ${group.directorLastName}`
+                : 'Dirección asignada'}
+            </p>
+            <p className="text-[12px] text-text-secondary mt-1">Director/a de grupo</p>
+          </div>
+          <Badge variant="present" size="sm">
+            Grupo activo
+          </Badge>
+        </div>
+      </Card>
+
+      {/* Split Estudiantes / Sesiones + Panel de acudiente */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="lg:col-span-8">
+          <GroupDirectorListCard
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+            studentQuery={studentQuery}
+            onStudentQueryChange={setStudentQuery}
+            students={filteredStudents}
+            selectedStudentId={selectedStudent?.id}
+            onSelectStudent={(st) => {
+              void handleOpenStudentDetail(st);
+              if (window.innerWidth < 1024) setIsMobileGuardianOpen(true);
+            }}
+            onDownloadBoletin={(st) => void downloadStudentBoletin(st)}
+            sessions={groupSessions}
+            onOpenSessionAttendance={(id) => navigate(`/sessions/${id}/attendance`)}
+          />
+        </div>
+
+        <div className="hidden lg:block lg:col-span-4">
+          <GroupGuardianPanel
+            student={selectedStudent}
+            profile={studentProfile}
+            isLoading={isLoadingStudentProfile}
+          />
+        </div>
+      </div>
 
       <StudentGuardianSheet
-        selectedStudent={selectedStudent}
+        selectedStudent={isMobileGuardianOpen ? selectedStudent : null}
         studentProfile={studentProfile}
         isLoadingStudentProfile={isLoadingStudentProfile}
         isDownloadingStudent={isDownloadingStudent}
         onDownloadBoletin={(st) => void downloadStudentBoletin(st)}
-        onClose={() => setSelectedStudent(null)}
+        onClose={() => setIsMobileGuardianOpen(false)}
       />
     </div>
   );

@@ -1,14 +1,6 @@
 import React from 'react';
-import { Card, Badge, Button, InsetGroup, InsetItem } from '@/shared/components/ui';
-import {
-  Bell,
-  Send,
-  RotateCcw,
-  CheckCircle2,
-  AlertCircle,
-  Loader2,
-  Activity,
-} from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
+import { Button, Card, PageHeader, StatCard } from '@/shared/components/ui';
 import { useNotificationsQueue } from '../hooks/useNotificationsQueue';
 
 export const NotificationsQueuePage: React.FC = () => {
@@ -24,138 +16,140 @@ export const NotificationsQueuePage: React.FC = () => {
     handleRetryFailed,
   } = useNotificationsQueue();
 
+  const lastRunDate = health?.cronWorker.lastRunAt ? new Date(health.cronWorker.lastRunAt) : null;
+  const lastRunTime = lastRunDate
+    ? lastRunDate.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })
+    : 'N/D';
+  const lastRunDay = lastRunDate
+    ? lastRunDate.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })
+    : 'Sin ejecuciones en el ciclo actual';
+
   return (
-    <div className="space-y-5 max-w-2xl md:max-w-4xl mx-auto pb-12">
-      <div>
-        <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
-          Cola de Notificaciones (n8n)
-        </h1>
-        <p className="text-xs text-slate-500 font-medium">
-          Despacho manual de alertas de inasistencia, correcciones, activaciones y reintento de envíos fallidos
-        </p>
+    <div className="space-y-7">
+      <PageHeader
+        eyebrow="NOTIFICACIONES"
+        title="Mantén a todos al tanto."
+        subtitle="Supervisa el procesamiento de las notificaciones automáticas."
+      />
+
+      {/* 3 tarjetas superiores de estado (Figma 13 · Notificaciones) */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <StatCard
+          label="Webhook de notificaciones"
+          value={
+            isLoadingHealth
+              ? '...'
+              : health?.integrations.n8nConfigured
+                ? 'Conectado'
+                : 'No configurado'
+          }
+          valueTone={health?.integrations.n8nConfigured ? 'success' : 'warning'}
+          caption={health?.integrations.n8nConfigured ? 'Integración disponible' : 'Revisar n8n'}
+        />
+        <StatCard
+          label="Procesamiento automático"
+          value={isLoadingHealth ? '...' : health?.cronWorker.cronEnabled ? 'Activo' : 'Pausado'}
+          valueTone={health?.cronWorker.cronEnabled ? 'success' : 'default'}
+          caption="Cada 5 minutos"
+        />
+        <StatCard label="Última ejecución" value={lastRunTime} caption={lastRunDay} />
       </div>
 
-      <InsetGroup title="Estado del Worker & Webhook">
-        <InsetItem
-          title="Integración Webhook n8n"
-          subtitle="Canal saliente para correos de activación, inasistencias (30 min) y recuperaciones"
-          icon={<Bell className="h-4 w-4" />}
-          trailing={
-            isLoadingHealth ? (
-              <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
-            ) : (
-              <Badge variant={health?.integrations.n8nConfigured ? 'present' : 'warning'} size="sm">
-                {health?.integrations.n8nConfigured ? 'Configurado' : 'No configurado'}
-              </Badge>
-            )
-          }
-        />
-        <InsetItem
-          title="Cron Automático (cada 5 min)"
-          subtitle={
-            health?.cronWorker.lastRunAt
-              ? `Última ejecución: ${new Date(health.cronWorker.lastRunAt).toLocaleString('es-CO')} (${health.cronWorker.lastStatus})`
-              : 'Sin ejecuciones registradas en el ciclo actual'
-          }
-          icon={<Activity className="h-4 w-4" />}
-          iconBg="bg-emerald-100 text-emerald-700"
-          trailing={
-            <Badge variant={health?.cronWorker.cronEnabled ? 'sky' : 'neutral'} size="sm">
-              {health?.cronWorker.cronEnabled ? 'Activo' : 'Pausado'}
-            </Badge>
-          }
-        />
-      </InsetGroup>
+      {/* Acciones de procesamiento manual */}
+      <Card className="p-6 space-y-5">
+        <div>
+          <h2 className="text-[19px] font-semibold text-text-primary tracking-tight">
+            Mensajes que llegan a tiempo.
+          </h2>
+          <p className="text-[12px] text-text-secondary mt-1.5">
+            Procesa las notificaciones pendientes o reintenta los envíos fallidos vigentes.
+          </p>
+        </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Card className="p-5 space-y-3">
-          <div className="flex items-start gap-3">
-            <div className="h-10 w-10 rounded-2xl bg-sky-100 text-primary flex items-center justify-center shrink-0">
-              <Send className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-slate-900">Procesar Trabajos Pendientes</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Ejecuta de inmediato el despacho de alertas cuya ventana de espera ya venció (POST /notifications/process-pending).
-              </p>
-            </div>
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              type="button"
+              variant="primary"
+              onClick={() => void handleProcessPending()}
+              isLoading={isProcessing}
+            >
+              Procesar pendientes
+            </Button>
+            <Button
+              type="button"
+              variant="subtle"
+              onClick={() => void handleRetryFailed()}
+              isLoading={isRetrying}
+            >
+              Reintentar fallidos
+            </Button>
           </div>
-          <Button
-            variant="primary"
-            className="w-full"
-            onClick={() => void handleProcessPending()}
-            isLoading={isProcessing}
-            leftIcon={<Send className="h-4 w-4" />}
-          >
-            Procesar Pendientes Ahora
-          </Button>
-        </Card>
-
-        <Card className="p-5 space-y-3">
-          <div className="flex items-start gap-3">
-            <div className="h-10 w-10 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-              <RotateCcw className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-slate-900">Reencolar y Reintentar Fallidos</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Restablece notificaciones fallidas vigentes de las últimas 48h o activaciones pendientes y las reenvía (POST /notifications/retry-failed).
-              </p>
-            </div>
-          </div>
-          <Button
-            variant="secondary"
-            className="w-full"
-            onClick={() => void handleRetryFailed()}
-            isLoading={isRetrying}
-            leftIcon={<RotateCcw className="h-4 w-4" />}
-          >
-            Reintentar Fallidos
-          </Button>
-        </Card>
-      </div>
+          <p className="text-[11px] text-text-secondary">
+            Reintentos: últimas 48 horas y activaciones pendientes.
+          </p>
+        </div>
+      </Card>
 
       {error && (
-        <Card className="p-4 bg-rose-50 border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+        <Card className="p-4 bg-danger-soft text-danger text-xs flex items-center gap-2">
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{error}</span>
         </Card>
       )}
 
-      {activeResult && (
-        <Card className="p-5 bg-emerald-50/70 border-emerald-200 space-y-3">
-          <div className="flex items-center gap-2 text-emerald-800">
-            <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
-            <h3 className="text-sm font-bold">
-              {retryResult
-                ? `Reencolados: ${retryResult.requeued} trabajos • Resultado del despacho`
-                : 'Procesamiento completado'}
-            </h3>
+      {/* Resultado del último procesamiento */}
+      <Card className="p-6 space-y-5">
+        <div>
+          <h2 className="text-[19px] font-semibold text-text-primary tracking-tight">
+            Resultado del último procesamiento
+          </h2>
+          <p className="text-[11px] text-text-secondary mt-1.5">
+            {activeResult
+              ? retryResult
+                ? `Ejecución con ${retryResult.requeued} trabajos reencolados`
+                : 'Ejecución manual completada'
+              : 'Ejecuta un procesamiento manual para ver el resumen de despacho'}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div className="bg-surface-subtle rounded-[12px] p-4">
+            <p className="text-[11px] font-medium text-text-secondary">Procesados</p>
+            <p className="text-[28px] font-semibold text-text-primary tabular-nums mt-2">
+              {activeResult ? activeResult.totalProcessed : '—'}
+            </p>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
-            <div className="bg-white rounded-xl p-2.5 border border-emerald-100">
-              <p className="text-lg font-black text-slate-900">{activeResult.totalProcessed}</p>
-              <p className="text-[11px] text-slate-500 font-semibold">Procesados</p>
-            </div>
-            <div className="bg-white rounded-xl p-2.5 border border-emerald-100">
-              <p className="text-lg font-black text-success">{activeResult.sent}</p>
-              <p className="text-[11px] text-slate-500 font-semibold">Enviados</p>
-            </div>
-            <div className="bg-white rounded-xl p-2.5 border border-emerald-100">
-              <p className="text-lg font-black text-slate-500">{activeResult.cancelled}</p>
-              <p className="text-[11px] text-slate-500 font-semibold">Cancelados</p>
-            </div>
-            <div className="bg-white rounded-xl p-2.5 border border-emerald-100">
-              <p className="text-lg font-black text-danger">{activeResult.failed}</p>
-              <p className="text-[11px] text-slate-500 font-semibold">Fallidos</p>
-            </div>
-            <div className="bg-white rounded-xl p-2.5 border border-emerald-100">
-              <p className="text-lg font-black text-amber-600">{activeResult.expired ?? 0}</p>
-              <p className="text-[11px] text-slate-500 font-semibold">Expirados</p>
-            </div>
+          <div className="bg-surface-subtle rounded-[12px] p-4">
+            <p className="text-[11px] font-medium text-text-secondary">Enviados</p>
+            <p className="text-[28px] font-semibold text-success tabular-nums mt-2">
+              {activeResult ? activeResult.sent : '—'}
+            </p>
           </div>
-        </Card>
-      )}
+          <div className="bg-surface-subtle rounded-[12px] p-4">
+            <p className="text-[11px] font-medium text-text-secondary">Cancelados</p>
+            <p className="text-[28px] font-semibold text-text-body tabular-nums mt-2">
+              {activeResult ? activeResult.cancelled : '—'}
+            </p>
+          </div>
+          <div className="bg-surface-subtle rounded-[12px] p-4">
+            <p className="text-[11px] font-medium text-text-secondary">Fallidos</p>
+            <p className="text-[28px] font-semibold text-danger tabular-nums mt-2">
+              {activeResult ? activeResult.failed : '—'}
+            </p>
+          </div>
+          <div className="bg-surface-subtle rounded-[12px] p-4 col-span-2 sm:col-span-1">
+            <p className="text-[11px] font-medium text-text-secondary">Expirados</p>
+            <p className="text-[28px] font-semibold text-text-body tabular-nums mt-2">
+              {activeResult ? (activeResult.expired ?? 0) : '—'}
+            </p>
+          </div>
+        </div>
+
+        <p className="text-[11px] text-text-secondary">
+          Las alertas de inasistencia contemplan una cortesía de 30 minutos.
+        </p>
+      </Card>
     </div>
   );
 };

@@ -15,14 +15,14 @@ export type NavIconKey =
   | 'student_attendance'
   | 'schools';
 
-interface DesktopNavItem {
+export interface DesktopNavItem {
   to: string;
   label: string;
   exact?: boolean;
-  iconKey?: NavIconKey;
+  iconKey: NavIconKey;
 }
 
-interface MobileTabConfig {
+export interface MobileTabConfig {
   id: string;
   label: string;
   iconKey: NavIconKey;
@@ -34,38 +34,38 @@ export function getDesktopNavItems(
   isGroupDirector: boolean | undefined,
 ): DesktopNavItem[] {
   if (isGlobalAdmin) {
-    return [{ to: '/admin/dashboard', label: 'Colegios SaaS' }];
+    return [{ to: '/admin/dashboard', label: 'Colegios', iconKey: 'schools' }];
   }
 
   if (role === 'school_admin') {
     return [
-      { to: '/dashboard', label: 'Dashboard', exact: true },
-      { to: '/users', label: 'Usuarios' },
-      { to: '/academic', label: 'Académico' },
-      { to: '/schedules', label: 'Horarios' },
-      { to: '/sessions', label: 'Sesiones' },
-      { to: '/imports', label: 'Cargas Excel' },
-      { to: '/reports', label: 'Reportes' },
+      { to: '/dashboard', label: 'Resumen', exact: true, iconKey: 'dashboard' },
+      { to: '/users', label: 'Usuarios', iconKey: 'users' },
+      { to: '/academic', label: 'Académico', iconKey: 'academic' },
+      { to: '/schedules', label: 'Horarios', iconKey: 'schedules' },
+      { to: '/sessions', label: 'Sesiones', iconKey: 'sessions' },
+      { to: '/imports', label: 'Importaciones', iconKey: 'imports' },
+      { to: '/reports', label: 'Reportes', iconKey: 'reports' },
       { to: '/notifications', label: 'Notificaciones', iconKey: 'notifications' },
     ];
   }
 
   if (role === 'teacher') {
     return [
-      { to: '/teacher/today', label: 'Mis Clases de Hoy', exact: true },
-      { to: '/sessions', label: 'Agenda' },
-      { to: '/schedules', label: 'Mi Horario' },
+      { to: '/teacher/today', label: 'Mis clases', exact: true, iconKey: 'teacher_today' },
+      { to: '/schedules', label: 'Mi horario', iconKey: 'schedules' },
+      { to: '/sessions', label: 'Agenda', iconKey: 'sessions' },
       ...(isGroupDirector
-        ? [{ to: '/teacher/my-group', label: 'Mi Grupo Dirigido' }]
+        ? [{ to: '/teacher/my-group', label: 'Mi grupo', iconKey: 'my_group' as const }]
         : []),
-      { to: '/reports', label: 'Reportes' },
+      { to: '/reports', label: 'Reportes', iconKey: 'reports' },
     ];
   }
 
   if (role === 'student') {
     return [
-      { to: '/student/schedule', label: 'Mi Horario' },
-      { to: '/student/attendance', label: 'Mi Asistencia' },
+      { to: '/student/schedule', label: 'Mi horario', iconKey: 'student_schedule' },
+      { to: '/student/attendance', label: 'Mi asistencia', iconKey: 'student_attendance' },
     ];
   }
 
@@ -83,18 +83,17 @@ export function getMobileTabConfigs(
 
   if (role === 'teacher') {
     return [
-      { id: '/teacher/today', label: 'Mis Clases', iconKey: 'teacher_today' },
-      { id: '/sessions', label: 'Agenda', iconKey: 'sessions' },
-      { id: '/schedules', label: 'Horarios', iconKey: 'schedules' },
+      { id: '/teacher/today', label: 'Mis clases', iconKey: 'teacher_today' },
+      { id: '/schedules', label: 'Horario', iconKey: 'schedules' },
       ...(isGroupDirector
-        ? [{ id: '/teacher/my-group', label: 'Mi Grupo', iconKey: 'my_group' as const }]
-        : []),
+        ? [{ id: '/teacher/my-group', label: 'Mi grupo', iconKey: 'my_group' as const }]
+        : [{ id: '/sessions', label: 'Agenda', iconKey: 'sessions' as const }]),
     ];
   }
 
   if (role === 'school_admin') {
     return [
-      { id: '/dashboard', label: 'Inicio', iconKey: 'dashboard' },
+      { id: '/dashboard', label: 'Resumen', iconKey: 'dashboard' },
       { id: '/users', label: 'Usuarios', iconKey: 'users' },
       { id: '/academic', label: 'Académico', iconKey: 'academic' },
       { id: '/sessions', label: 'Sesiones', iconKey: 'sessions' },
@@ -102,7 +101,20 @@ export function getMobileTabConfigs(
   }
 
   return [
-    { id: '/student/schedule', label: 'Mi Horario', iconKey: 'student_schedule' },
+    { id: '/student/schedule', label: 'Mi horario', iconKey: 'student_schedule' },
     { id: '/student/attendance', label: 'Asistencia', iconKey: 'student_attendance' },
   ];
+}
+
+export function resolveBreadcrumbLabel(
+  pathname: string,
+  navItems: DesktopNavItem[],
+): string {
+  if (pathname.includes('/attendance') && pathname.startsWith('/sessions/')) {
+    return 'Planilla de asistencia';
+  }
+  const match = navItems.find((item) =>
+    item.exact ? pathname === item.to : pathname.startsWith(item.to),
+  );
+  return match?.label || 'Inicio';
 }

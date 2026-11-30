@@ -1,6 +1,5 @@
 import React from 'react';
-import { Button, Card, Input, Select } from '@/shared/components/ui';
-import { RefreshCw } from 'lucide-react';
+import { Input, Select } from '@/shared/components/ui';
 import type { AcademicGroup } from '@/features/academic';
 import type { UserItem } from '@/features/users';
 
@@ -18,7 +17,7 @@ interface SessionsFilterBarProps {
   onTeacherIdChange: (v: string) => void;
   groups: AcademicGroup[];
   teachers: UserItem[];
-  onRefresh: () => void;
+  onClearFilters: () => void;
 }
 
 export const SessionsFilterBar: React.FC<SessionsFilterBarProps> = ({
@@ -35,25 +34,30 @@ export const SessionsFilterBar: React.FC<SessionsFilterBarProps> = ({
   onTeacherIdChange,
   groups,
   teachers,
-  onRefresh,
+  onClearFilters,
 }) => {
   return (
-    <Card className="p-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 items-end">
+    <div className="flex flex-col lg:flex-row lg:items-center gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 flex-1">
         <Input
-          label="Desde"
+          compact
+          aria-label="Fecha inicial"
           type="date"
           value={startDate}
           onChange={(e) => onStartDateChange(e.target.value)}
+          className="bg-surface border-border-control"
         />
         <Input
-          label="Hasta"
+          compact
+          aria-label="Fecha final"
           type="date"
           value={endDate}
           onChange={(e) => onEndDateChange(e.target.value)}
+          className="bg-surface border-border-control"
         />
         <Select
-          label="Grupo"
+          variant="filter"
+          aria-label="Filtrar por grupo"
           value={groupId}
           onChange={(e) => onGroupIdChange(e.target.value)}
           options={[
@@ -62,20 +66,22 @@ export const SessionsFilterBar: React.FC<SessionsFilterBarProps> = ({
           ]}
         />
         <Select
-          label="Estado"
+          variant="filter"
+          aria-label="Filtrar por estado"
           value={statusFilter}
           onChange={(e) => onStatusFilterChange(e.target.value)}
           options={[
             { value: '', label: 'Todos los estados' },
-            { value: 'scheduled', label: 'Programadas' },
-            { value: 'completed', label: 'Completadas' },
-            { value: 'cancelled', label: 'Canceladas' },
-            { value: 'rescheduled', label: 'Reprogramadas' },
+            { value: 'scheduled', label: 'Programada' },
+            { value: 'completed', label: 'Completada' },
+            { value: 'rescheduled', label: 'Reprogramada' },
+            { value: 'cancelled', label: 'Cancelada' },
           ]}
         />
-        {isSchoolAdmin ? (
+        {isSchoolAdmin && (
           <Select
-            label="Docente"
+            variant="filter"
+            aria-label="Filtrar por docente"
             value={teacherId}
             onChange={(e) => onTeacherIdChange(e.target.value)}
             options={[
@@ -83,16 +89,16 @@ export const SessionsFilterBar: React.FC<SessionsFilterBarProps> = ({
               ...teachers.map((t) => ({ value: t.id, label: `${t.firstName} ${t.lastName}` })),
             ]}
           />
-        ) : (
-          <Button
-            variant="secondary"
-            onClick={onRefresh}
-            leftIcon={<RefreshCw className="h-4 w-4" />}
-          >
-            Actualizar
-          </Button>
         )}
       </div>
-    </Card>
+
+      <button
+        type="button"
+        onClick={onClearFilters}
+        className="text-[12px] font-medium text-primary hover:underline px-2 py-2 shrink-0 self-end lg:self-center cursor-pointer"
+      >
+        Limpiar
+      </button>
+    </div>
   );
 };

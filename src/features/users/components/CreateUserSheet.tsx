@@ -1,6 +1,12 @@
 import React from 'react';
-import { BottomSheet, Button, Input, Select } from '@/shared/components/ui';
 import { AlertCircle } from 'lucide-react';
+import {
+  BottomSheet,
+  Button,
+  Input,
+  SegmentedControl,
+  Select,
+} from '@/shared/components/ui';
 import type {
   CreateUserPayload,
   DocumentType,
@@ -26,124 +32,152 @@ export const CreateUserSheet: React.FC<CreateUserSheetProps> = ({
   isSaving,
   error,
 }) => {
+  const submitLabel =
+    form.role === 'student'
+      ? 'Crear estudiante'
+      : form.role === 'teacher'
+        ? 'Crear docente'
+        : 'Crear administrador';
+
   return (
     <BottomSheet
+      variant="drawer"
       isOpen={isOpen}
       onClose={onClose}
-      title="Registrar Usuario Institucional"
-      subtitle="Genera identidad global y enlace de activación de 48h (la dirección de grupo se asigna en Grupos)"
+      title="Nuevo usuario"
+      subtitle="Crea un perfil para tu comunidad educativa."
     >
-      <form onSubmit={onSubmit} className="space-y-3">
-        <Select
-          label="Rol Institucional *"
-          value={form.role}
-          onChange={(e) =>
-            onChange((f) => ({
-              ...f,
-              role: e.target.value as TenantUserRole,
-            }))
-          }
-          options={[
-            { value: 'teacher', label: 'Docente (teacher)' },
-            { value: 'student', label: 'Estudiante (student)' },
-            { value: 'school_admin', label: 'Administrador del Colegio (school_admin)' },
-          ]}
-        />
-        <Input
-          label="Correo Electrónico *"
-          type="email"
-          required
-          placeholder="nombre.apellido@colegio.edu.co"
-          value={form.email}
-          onChange={(e) => onChange((f) => ({ ...f, email: e.target.value }))}
-        />
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Input
-            label="Nombres *"
-            required
-            minLength={2}
-            value={form.firstName}
-            onChange={(e) => onChange((f) => ({ ...f, firstName: e.target.value }))}
-          />
-          <Input
-            label="Apellidos *"
-            required
-            minLength={2}
-            value={form.lastName}
-            onChange={(e) => onChange((f) => ({ ...f, lastName: e.target.value }))}
-          />
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Select
-            label="Tipo de Documento *"
-            value={form.documentType || 'CC'}
-            onChange={(e) =>
-              onChange((f) => ({ ...f, documentType: e.target.value as DocumentType }))
-            }
+      <form onSubmit={onSubmit} className="space-y-6">
+        {/* Perfil institucional (Figma 22 · Nuevo usuario — Estudiante) */}
+        <div className="space-y-2.5">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-text-secondary">
+            PERFIL INSTITUCIONAL
+          </p>
+          <SegmentedControl
             options={[
-              { value: 'CC', label: 'CC - Cédula de Ciudadanía' },
-              { value: 'TI', label: 'TI - Tarjeta de Identidad' },
-              { value: 'CE', label: 'CE - Cédula de Extranjería' },
-              { value: 'PA', label: 'PA - Pasaporte' },
+              { value: 'student', label: 'Estudiante' },
+              { value: 'teacher', label: 'Docente' },
+              { value: 'school_admin', label: 'Administrador' },
             ]}
-          />
-          <Input
-            label="Número de Documento *"
-            required
-            minLength={3}
-            value={form.documentNumber}
-            onChange={(e) => onChange((f) => ({ ...f, documentNumber: e.target.value }))}
+            value={form.role}
+            onChange={(val) =>
+              onChange((f) => ({
+                ...f,
+                role: val as TenantUserRole,
+              }))
+            }
           />
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+
+        {/* Datos personales */}
+        <div className="space-y-4">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-text-secondary">
+            DATOS PERSONALES
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <Input
+              label="Nombres *"
+              required
+              minLength={2}
+              value={form.firstName}
+              onChange={(e) => onChange((f) => ({ ...f, firstName: e.target.value }))}
+            />
+            <Input
+              label="Apellidos *"
+              required
+              minLength={2}
+              value={form.lastName}
+              onChange={(e) => onChange((f) => ({ ...f, lastName: e.target.value }))}
+            />
+          </div>
+
+          <Input
+            label="Correo institucional *"
+            type="email"
+            required
+            placeholder="nombre.apellido@colegio.edu.co"
+            value={form.email}
+            onChange={(e) => onChange((f) => ({ ...f, email: e.target.value }))}
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <Select
+              label="Tipo de documento *"
+              value={form.documentType || 'TI'}
+              onChange={(e) =>
+                onChange((f) => ({ ...f, documentType: e.target.value as DocumentType }))
+              }
+              options={[
+                { value: 'TI', label: 'TI · Tarjeta de identidad' },
+                { value: 'CC', label: 'CC · Cédula de ciudadanía' },
+                { value: 'CE', label: 'CE · Cédula de extranjería' },
+                { value: 'PA', label: 'PA · Pasaporte' },
+              ]}
+            />
+            <Input
+              label="Número de documento *"
+              required
+              minLength={3}
+              value={form.documentNumber}
+              onChange={(e) => onChange((f) => ({ ...f, documentNumber: e.target.value }))}
+            />
+          </div>
+
           <Input
             label="Teléfono"
+            placeholder="300 123 4567"
             value={form.phone || ''}
             onChange={(e) => onChange((f) => ({ ...f, phone: e.target.value }))}
           />
+
           <Input
             label="Dirección"
+            placeholder="Carrera 10 # 24–18"
             value={form.address || ''}
             onChange={(e) => onChange((f) => ({ ...f, address: e.target.value }))}
           />
         </div>
 
         {form.role === 'student' && (
-          <div className="p-3 bg-sky-50/60 border border-sky-100 rounded-2xl space-y-2.5">
-            <p className="text-[11px] font-bold text-primary-text-on-soft uppercase tracking-wider">
-              Contacto del Acudiente (Permite correo compartido entre hermanos)
+          <div className="space-y-3.5 pt-1">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-text-secondary">
+              CONTACTO DEL ACUDIENTE
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <Input
-                label="Correo Acudiente"
+                label="Correo electrónico"
                 type="email"
-                placeholder="acudiente@familia.com"
+                placeholder="familia@ejemplo.com"
                 value={form.guardianEmail || ''}
                 onChange={(e) => onChange((f) => ({ ...f, guardianEmail: e.target.value }))}
               />
               <Input
-                label="Teléfono Acudiente"
-                placeholder="+57 300 000 0000"
+                label="Teléfono"
+                placeholder="300 987 6543"
                 value={form.guardianPhone || ''}
                 onChange={(e) => onChange((f) => ({ ...f, guardianPhone: e.target.value }))}
               />
             </div>
+            <p className="text-[11px] text-text-secondary">
+              El correo del acudiente puede compartirse entre hermanos.
+            </p>
           </div>
         )}
 
         {error && (
-          <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 flex items-center gap-2">
+          <div className="p-3 bg-danger-soft rounded-[10px] text-xs text-danger flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
-        <div className="flex gap-2 pt-2">
-          <Button type="button" variant="outline" className="flex-1" onClick={onClose}>
+        <div className="pt-5 border-t border-border flex items-center gap-3">
+          <Button type="button" variant="outline" size="lg" className="w-1/3" onClick={onClose}>
             Cancelar
           </Button>
-          <Button type="submit" variant="primary" className="flex-1" isLoading={isSaving}>
-            Crear Usuario
+          <Button type="submit" variant="primary" size="lg" className="flex-1" isLoading={isSaving}>
+            {submitLabel}
           </Button>
         </div>
       </form>

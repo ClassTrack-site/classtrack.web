@@ -1,31 +1,19 @@
 @import "tailwindcss";
 @import "./theme/tokens.css";
 
-/* Escala general de UI (sensación de zoom ~150% más cercana, táctil y legible) */
 html {
-  font-size: 18.5px;
+  font-size: 16px;
   -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
 }
 
-@media (min-width: 640px) {
-  html {
-    font-size: 19.5px;
-  }
-}
-
-@media (min-width: 1024px) {
-  html {
-    font-size: 20px;
-  }
-}
-
-/* Curvas de aceleración tipo Apple iOS (Spring & Fluid Motion) */
 :root {
   --ease-ios: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-ios-bounce: cubic-bezier(0.34, 1.3, 0.64, 1);
 }
 
-/* Animaciones Fluidas */
 @keyframes iosFadeIn {
   from {
     opacity: 0;
@@ -38,11 +26,11 @@ html {
 @keyframes iosSlideUp {
   from {
     opacity: 0;
-    transform: translateY(16px) scale(0.99);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
@@ -55,10 +43,19 @@ html {
   }
 }
 
+@keyframes iosDrawerLeft {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
 @keyframes iosDialogPop {
   from {
     opacity: 0;
-    transform: scale(0.94) translateY(12px);
+    transform: scale(0.96) translateY(8px);
   }
   to {
     opacity: 1;
@@ -66,54 +63,69 @@ html {
   }
 }
 
-/* Clases de Utilidad de Animación */
 @layer utilities {
   .animate-ios-fade {
-    animation: iosFadeIn 0.28s var(--ease-ios) forwards;
+    animation: iosFadeIn 0.22s var(--ease-ios) forwards;
   }
 
   .animate-ios-slide {
-    animation: iosSlideUp 0.38s var(--ease-ios) forwards;
+    animation: iosSlideUp 0.28s var(--ease-ios) forwards;
   }
 
   .animate-ios-sheet {
-    animation: iosSheetUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: iosSheetUp 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .animate-ios-drawer {
+    animation: iosDrawerLeft 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
 
   .animate-ios-dialog {
-    animation: iosDialogPop 0.32s var(--ease-ios) forwards;
+    animation: iosDialogPop 0.26s var(--ease-ios) forwards;
   }
 
   .ios-glass {
     background-color: var(--color-glass-surface);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
   }
 
   .pb-safe {
-    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
   }
 
-  /* Efecto de elevación suave en tarjetas */
   .ios-hover-card {
-    transition: transform 0.25s var(--ease-ios), box-shadow 0.25s var(--ease-ios);
-  }
-  .ios-hover-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 24px -4px var(--color-hover-shadow-primary), 0 4px 8px -2px var(--color-hover-shadow-ambient);
+    transition: border-color 0.2s var(--ease-ios), box-shadow 0.2s var(--ease-ios);
   }
 
-  /* Microinteracción táctil tipo háptica */
+  .ios-hover-card:hover {
+    box-shadow: 0 8px 24px -6px var(--color-hover-shadow-primary), 0 2px 6px -2px var(--color-hover-shadow-ambient);
+  }
+
+  .shadow-showcase {
+    box-shadow: 0 12px 36px 0 var(--color-showcase-shadow);
+  }
+
+  .shadow-card-preview {
+    box-shadow: 0 6px 18px 0 var(--color-hover-shadow-primary);
+  }
+
+  .shadow-control-active {
+    box-shadow: 0 1px 2px 0 var(--color-hover-shadow-ambient);
+  }
+
   .ios-press {
     transition: transform 0.15s var(--ease-ios), opacity 0.15s ease;
   }
+
   .ios-press:active {
-    transform: scale(0.96);
+    transform: scale(0.98);
   }
 }
 
-/* Transiciones globales suaves para interactividad */
-button, [role="button"], a {
+button,
+[role="button"],
+a {
   -webkit-tap-highlight-color: transparent;
-  transition: all 0.2s var(--ease-ios);
+  transition: color 0.16s var(--ease-ios), background-color 0.16s var(--ease-ios), border-color 0.16s var(--ease-ios), box-shadow 0.16s var(--ease-ios), transform 0.15s var(--ease-ios);
 }

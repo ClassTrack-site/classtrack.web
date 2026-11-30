@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { Card, Button, Input } from '@/shared/components/ui';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Lock, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Button, Input } from '@/shared/components/ui';
 import { getApiErrorMessage } from '@/shared/types/api.types';
 import { authService } from '../services/auth.service';
-import { KeyRound, Lock, CheckCircle2, AlertCircle } from 'lucide-react';
+import { AuthPageShell } from '../components/AuthPageShell';
 
 export const ActivateAccountPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -39,10 +40,7 @@ export const ActivateAccountPage: React.FC = () => {
       setTimeout(() => navigate('/login'), 2000);
     } catch (err: unknown) {
       setErrorMessage(
-        getApiErrorMessage(
-          err,
-          'El enlace de activación caducó (más de 48h) o es inválido.',
-        ),
+        getApiErrorMessage(err, 'El enlace de activación caducó (más de 48h) o es inválido.'),
       );
     } finally {
       setIsLoading(false);
@@ -50,51 +48,59 @@ export const ActivateAccountPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col justify-center items-center px-4 py-8">
-      <div className="w-full max-w-sm sm:max-w-md space-y-6">
-        <div className="text-center space-y-2">
-          <div className="inline-flex h-16 w-16 rounded-3xl bg-gradient-to-tr from-sky-500 to-sky-400 text-white items-center justify-center shadow-lg shadow-sky-500/25 mb-1">
-            <KeyRound className="h-9 w-9" />
-          </div>
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Activa tu Cuenta</h1>
-          <p className="text-xs text-slate-500 font-medium">Define tu contraseña institucional inicial</p>
-        </div>
-
-        <Card className="shadow-lg shadow-black/[0.03] border-black/[0.04] p-6 sm:p-8">
-          {isSuccess ? (
-            <div className="text-center space-y-3 py-4">
-              <div className="h-12 w-12 rounded-full bg-emerald-100 text-success mx-auto flex items-center justify-center">
-                <CheckCircle2 className="h-6 w-6" />
-              </div>
-              <p className="text-sm font-bold text-slate-900">¡Cuenta activada con éxito!</p>
-              <p className="text-xs text-slate-500">Redirigiendo a la pantalla de inicio de sesión...</p>
+    <AuthPageShell>
+      <div className="w-full max-w-[520px] mx-auto bg-surface rounded-[24px] p-7 sm:p-12 border border-border/80">
+        {isSuccess ? (
+          <div className="text-center space-y-3 py-8">
+            <div className="h-14 w-14 rounded-[16px] bg-success-soft text-success mx-auto flex items-center justify-center">
+              <CheckCircle2 className="h-7 w-7" />
             </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <h1 className="text-[24px] font-semibold text-text-primary tracking-tight">
+              Cuenta activada con éxito
+            </h1>
+            <p className="text-[14px] text-text-secondary">
+              Redirigiendo al acceso institucional...
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="h-14 w-14 rounded-[16px] bg-primary-soft text-primary flex items-center justify-center mb-6">
+              <Lock className="h-6 w-6" aria-hidden="true" />
+            </div>
+
+            <h1 className="text-[26px] sm:text-[28px] font-semibold tracking-tight text-text-primary leading-tight">
+              Tu cuenta, lista para empezar.
+            </h1>
+            <p className="text-[14px] text-text-secondary mt-3 mb-7 leading-relaxed">
+              Crea una contraseña para activar tu acceso a ClassTrack.
+            </p>
+
+            <form onSubmit={handleSubmit} className="space-y-5">
               {errorMessage && (
-                <div className="p-3 bg-rose-50 border border-rose-200/60 rounded-2xl flex items-start gap-2.5 text-xs text-rose-700">
-                  <AlertCircle className="h-4 w-4 shrink-0 text-danger mt-0.5" />
+                <div className="p-3.5 bg-danger-soft rounded-[12px] flex items-start gap-2.5 text-xs text-danger">
+                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
                   <span>{errorMessage}</span>
                 </div>
               )}
 
               <Input
-                label="Nueva Contraseña"
+                label="Nueva contraseña"
                 type="password"
-                placeholder="Mínimo 8 caracteres"
+                placeholder="••••••••••••"
+                autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                leftIcon={<Lock className="h-4 w-4" />}
+                hint="Usa al menos 8 caracteres."
                 required
               />
 
               <Input
-                label="Confirmar Contraseña"
+                label="Confirmar contraseña"
                 type="password"
-                placeholder="Repite tu contraseña"
+                placeholder="••••••••••••"
+                autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                leftIcon={<Lock className="h-4 w-4" />}
                 required
               />
 
@@ -102,21 +108,19 @@ export const ActivateAccountPage: React.FC = () => {
                 type="submit"
                 variant="primary"
                 size="lg"
-                className="w-full font-bold mt-2"
+                className="w-full mt-2"
                 isLoading={isLoading}
               >
-                Activar e Ingresar
+                Activar mi cuenta
               </Button>
-
-              <div className="text-center pt-2">
-                <Link to="/login" className="text-xs font-semibold text-slate-500 hover:text-slate-800">
-                  Volver al Login
-                </Link>
-              </div>
             </form>
-          )}
-        </Card>
+
+            <p className="text-[11px] text-text-secondary mt-7">
+              El enlace de activación tiene una vigencia de 48 horas.
+            </p>
+          </>
+        )}
       </div>
-    </div>
+    </AuthPageShell>
   );
 };

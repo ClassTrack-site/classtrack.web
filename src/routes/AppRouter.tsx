@@ -14,6 +14,11 @@ const LandingPage = lazy(() =>
 );
 
 // Páginas de Autenticación
+const LoginPage = lazy(() =>
+  import('@/features/auth/pages/LoginPage').then((m) => ({
+    default: m.LoginPage,
+  })),
+);
 const ActivateAccountPage = lazy(() =>
   import('@/features/auth/pages/ActivateAccountPage').then((m) => ({
     default: m.ActivateAccountPage,
@@ -105,7 +110,7 @@ export const AppRouter: React.FC = () => {
           <Routes>
             {/* Rutas Públicas de Presentación y Acceso */}
             <Route path="/" element={<LandingPage />} />
-            <Route path="/login" element={<Navigate to="/?login=true" replace />} />
+            <Route path="/login" element={<LoginPage />} />
             <Route path="/activate" element={<ActivateAccountPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 

@@ -1,17 +1,26 @@
-import React from 'react';
-import { Button, Card, SegmentedControl } from '@/shared/components/ui';
-import { Plus, Loader2, CheckCircle2, CalendarCheck2 } from 'lucide-react';
-import { GroupDetailSheet } from '../components/GroupDetailSheet';
-import { YearCloseSheet } from '../components/YearCloseSheet';
-import { CreateGroupSheet } from '../components/CreateGroupSheet';
-import { SubjectFormSheet } from '../components/SubjectFormSheet';
-import { ClassroomFormSheet } from '../components/ClassroomFormSheet';
-import { CreatePeriodSheet } from '../components/CreatePeriodSheet';
-import { CalendarEventSheet } from '../components/CalendarEventSheet';
+import React, { useMemo, useState } from 'react';
+import { Loader2, CheckCircle2 } from 'lucide-react';
+import {
+  Button,
+  Card,
+  PageHeader,
+  SegmentedControl,
+  Select,
+} from '@/shared/components/ui';
 import { AcademicCatalogTabs } from '../components/AcademicCatalogTabs';
+import { AcademicModalsHost } from '../components/AcademicModalsHost';
 import { useAcademicStructure, type AcademicTab } from '../hooks/useAcademicStructure';
 
+const ADD_LABELS: Record<AcademicTab, string> = {
+  groups: 'Crear grupo',
+  subjects: 'Nueva materia',
+  classrooms: 'Nueva aula',
+  periods: 'Nuevo periodo',
+  calendar: 'Nuevo evento',
+};
+
 export const AcademicStructurePage: React.FC = () => {
+  const academic = useAcademicStructure();
   const {
     tab,
     setTab,
@@ -20,109 +29,104 @@ export const AcademicStructurePage: React.FC = () => {
     classrooms,
     periods,
     calendar,
-    teachers,
-    students,
     isLoading,
     error,
     toastMsg,
-    showToast,
-    selectedGroupId,
     setSelectedGroupId,
-    isYearCloseOpen,
     setIsYearCloseOpen,
-    isCreateGroupOpen,
-    setIsCreateGroupOpen,
-    groupForm,
-    setGroupForm,
-    editingSubject,
-    setEditingSubject,
-    subjectForm,
-    setSubjectForm,
-    editingClassroom,
-    setEditingClassroom,
-    classroomForm,
-    setClassroomForm,
-    isCreatePeriodOpen,
-    setIsCreatePeriodOpen,
-    periodForm,
-    setPeriodForm,
-    editingEvent,
-    setEditingEvent,
-    eventForm,
-    setEventForm,
-    isSubmitting,
-    modalError,
     loadAcademicData,
     handleOpenAddButton,
-    handleSaveGroup,
-    handleSaveSubject,
-    handleSaveClassroom,
-    handleSavePeriod,
-    handleSaveCalendarEvent,
     handleDeleteCalendarEvent,
     openEditSubject,
     openEditClassroom,
     openEditEvent,
-  } = useAcademicStructure();
+  } = academic;
+
+  const [yearFilter, setYearFilter] = useState<string>('all');
+
+  const availableYears = useMemo(() => {
+    const years = new Set<number>([new Date().getFullYear()]);
+    groups.forEach((g) => years.add(g.schoolYear));
+    periods.forEach((p) => years.add(p.schoolYear));
+    return Array.from(years).sort((a, b) => b - a);
+  }, [groups, periods]);
+
+  const filteredGroups = useMemo(
+    () =>
+      yearFilter === 'all'
+        ? groups
+        : groups.filter((g) => String(g.schoolYear) === yearFilter),
+    [groups, yearFilter],
+  );
+
+  const filteredPeriods = useMemo(
+    () =>
+      yearFilter === 'all'
+        ? periods
+        : periods.filter((p) => String(p.schoolYear) === yearFilter),
+    [periods, yearFilter],
+  );
 
   return (
-    <div className="space-y-5 max-w-2xl md:max-w-5xl mx-auto pb-12">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">Gestión Académica</h1>
-          <p className="text-xs text-slate-500 font-medium">
-            Grupos, asignaciones docentes, matrículas, materias, aulas, periodos y calendario escolar
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {tab === 'groups' && (
-            <Button
-              variant="outline"
-              size="sm"
-              leftIcon={<CalendarCheck2 className="h-4 w-4" />}
-              onClick={() => setIsYearCloseOpen(true)}
-            >
-              Cierre Anual
-            </Button>
-          )}
-          <Button
-            variant="primary"
-            size="sm"
-            leftIcon={<Plus className="h-4 w-4" />}
-            onClick={handleOpenAddButton}
-          >
-            Agregar
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="ACADÉMICO"
+        title="La base de tu colegio."
+        subtitle="Organiza grupos, materias, aulas y el calendario académico."
+        action={
+          <Button variant="primary" onClick={handleOpenAddButton}>
+            {ADD_LABELS[tab]}
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       {toastMsg && (
-        <Card className="p-3.5 bg-emerald-50 border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-          <span className="font-semibold">{toastMsg}</span>
+        <Card className="p-3.5 bg-success-soft border-success/20 text-success text-xs flex items-center gap-2">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span className="font-medium">{toastMsg}</span>
         </Card>
       )}
 
-      <SegmentedControl
-        options={[
-          { value: 'groups', label: `Grupos (${groups.length})` },
-          { value: 'subjects', label: `Materias (${subjects.length})` },
-          { value: 'classrooms', label: `Aulas (${classrooms.length})` },
-          { value: 'periods', label: `Periodos (${periods.length})` },
-          { value: 'calendar', label: `Calendario (${calendar.length})` },
-        ]}
-        value={tab}
-        onChange={(val) => setTab(val as AcademicTab)}
-      />
+      {/* Segmented tabs + selector de año lectivo (Figma 08) */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="w-full lg:max-w-[600px] overflow-x-auto">
+          <SegmentedControl
+            options={[
+              { value: 'groups', label: 'Grupos' },
+              { value: 'subjects', label: 'Materias' },
+              { value: 'classrooms', label: 'Aulas' },
+              { value: 'periods', label: 'Periodos' },
+              { value: 'calendar', label: 'Calendario' },
+            ]}
+            value={tab}
+            onChange={(val) => setTab(val as AcademicTab)}
+          />
+        </div>
+
+        {(tab === 'groups' || tab === 'periods') && (
+          <div className="w-full sm:w-[210px] shrink-0">
+            <Select
+              variant="filter"
+              aria-label="Filtrar por año lectivo"
+              value={yearFilter}
+              onChange={(e) => setYearFilter(e.target.value)}
+              options={[
+                { value: 'all', label: 'Todos los años lectivos' },
+                ...availableYears.map((y) => ({ value: String(y), label: `Año lectivo: ${y}` })),
+              ]}
+            />
+          </div>
+        )}
+      </div>
 
       {isLoading ? (
-        <div className="flex flex-col items-center justify-center min-h-[250px] gap-2">
-          <Loader2 className="h-8 w-8 text-primary animate-spin" />
-          <p className="text-xs text-slate-500 font-medium">Cargando catálogo institucional...</p>
-        </div>
+        <Card className="p-12 flex flex-col items-center justify-center gap-3">
+          <Loader2 className="h-7 w-7 text-primary animate-spin" />
+          <p className="text-xs text-text-secondary">Cargando catálogo académico...</p>
+        </Card>
       ) : error ? (
-        <Card className="p-6 text-center space-y-2">
-          <p className="text-sm text-rose-600 font-medium">{error}</p>
+        <Card className="p-8 text-center space-y-3">
+          <p className="text-sm text-danger font-medium">{error}</p>
           <Button size="sm" variant="secondary" onClick={() => void loadAcademicData()}>
             Reintentar
           </Button>
@@ -130,92 +134,24 @@ export const AcademicStructurePage: React.FC = () => {
       ) : (
         <AcademicCatalogTabs
           tab={tab}
-          groups={groups}
+          groups={filteredGroups}
           subjects={subjects}
           classrooms={classrooms}
-          periods={periods}
+          periods={filteredPeriods}
           calendar={calendar}
           onSelectGroup={setSelectedGroupId}
+          onGoToPeriods={() => setTab('periods')}
+          onOpenYearClose={() => setIsYearCloseOpen(true)}
           onEditSubject={openEditSubject}
           onEditClassroom={openEditClassroom}
           onEditEvent={openEditEvent}
           onDeleteEvent={(ev) => void handleDeleteCalendarEvent(ev)}
           onRefresh={loadAcademicData}
-          onFeedback={showToast}
+          onFeedback={academic.showToast}
         />
       )}
 
-      <GroupDetailSheet
-        key={selectedGroupId ?? 'closed'}
-        groupId={selectedGroupId}
-        allGroups={groups}
-        subjects={subjects}
-        teachers={teachers}
-        students={students}
-        onClose={() => setSelectedGroupId(null)}
-        onUpdated={loadAcademicData}
-      />
-
-      <YearCloseSheet
-        isOpen={isYearCloseOpen}
-        groups={groups}
-        onClose={() => setIsYearCloseOpen(false)}
-        onSuccess={async (res) => {
-          showToast(res.message);
-          await loadAcademicData();
-        }}
-      />
-
-      <CreateGroupSheet
-        isOpen={isCreateGroupOpen}
-        onClose={() => setIsCreateGroupOpen(false)}
-        form={groupForm}
-        onChange={setGroupForm}
-        teachers={teachers}
-        onSubmit={handleSaveGroup}
-        isSubmitting={isSubmitting}
-        error={modalError}
-      />
-
-      <SubjectFormSheet
-        editingSubject={editingSubject}
-        onClose={() => setEditingSubject(null)}
-        form={subjectForm}
-        onChange={setSubjectForm}
-        onSubmit={handleSaveSubject}
-        isSubmitting={isSubmitting}
-        error={modalError}
-      />
-
-      <ClassroomFormSheet
-        editingClassroom={editingClassroom}
-        onClose={() => setEditingClassroom(null)}
-        form={classroomForm}
-        onChange={setClassroomForm}
-        onSubmit={handleSaveClassroom}
-        isSubmitting={isSubmitting}
-        error={modalError}
-      />
-
-      <CreatePeriodSheet
-        isOpen={isCreatePeriodOpen}
-        onClose={() => setIsCreatePeriodOpen(false)}
-        form={periodForm}
-        onChange={setPeriodForm}
-        onSubmit={handleSavePeriod}
-        isSubmitting={isSubmitting}
-        error={modalError}
-      />
-
-      <CalendarEventSheet
-        editingEvent={editingEvent}
-        onClose={() => setEditingEvent(null)}
-        form={eventForm}
-        onChange={setEventForm}
-        onSubmit={handleSaveCalendarEvent}
-        isSubmitting={isSubmitting}
-        error={modalError}
-      />
+      <AcademicModalsHost academic={academic} />
     </div>
   );
 };

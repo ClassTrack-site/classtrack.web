@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Badge, Button, InsetGroup, InsetItem } from '@/shared/components/ui';
-import { Lock, Unlock, CalendarRange } from 'lucide-react';
+import { Lock, Unlock } from 'lucide-react';
+import { Badge, Button, Card } from '@/shared/components/ui';
 import { academicService } from '../services/academic.service';
 import type { AcademicPeriodItem } from '../interfaces/academic.types';
 import { getApiErrorMessage, getApiErrorStatus } from '@/shared/types/api.types';
@@ -65,23 +65,38 @@ export const AcademicPeriodsSection: React.FC<AcademicPeriodsSectionProps> = ({
 
   return (
     <>
-      <InsetGroup
-        title={`Periodos Académicos (${periods.length})`}
-        footer="El cierre de periodo bloquea toda edición de asistencia en su rango (RN-ACA-02)."
-      >
+      <Card className="p-6 space-y-5">
+        <div>
+          <h2 className="text-[19px] font-semibold text-text-primary tracking-tight">
+            Periodos académicos ({periods.length})
+          </h2>
+          <p className="text-[12px] text-text-secondary mt-1">
+            El cierre de periodo bloquea toda edición de asistencia en su rango.
+          </p>
+        </div>
+
         {periods.length === 0 ? (
-          <div className="p-6 text-center text-xs text-slate-500">
+          <div className="py-10 text-center text-[13px] text-text-secondary">
             No hay periodos académicos configurados todavía.
           </div>
         ) : (
-          periods.map((p) => (
-            <InsetItem
-              key={p.id}
-              title={`${p.name} (Año ${p.schoolYear})`}
-              subtitle={`Vigencia: ${String(p.startDate).slice(0, 10)} al ${String(p.endDate).slice(0, 10)}${p.reopenReason ? ` • Reabierto: ${p.reopenReason}` : ''}`}
-              icon={<CalendarRange className="h-4 w-4" />}
-              trailing={
-                <div className="flex items-center gap-2">
+          <div className="divide-y divide-border">
+            {periods.map((p) => (
+              <div
+                key={p.id}
+                className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <p className="text-[14px] font-medium text-text-primary">
+                    {p.name} · Año {p.schoolYear}
+                  </p>
+                  <p className="text-[12px] text-text-secondary mt-0.5">
+                    {String(p.startDate).slice(0, 10)} al {String(p.endDate).slice(0, 10)}
+                    {p.reopenReason ? ` · Reabierto: ${p.reopenReason}` : ''}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2.5 shrink-0">
                   <Badge variant={p.status === 'open' ? 'present' : 'absent'} size="sm">
                     {p.status === 'open' ? 'Abierto' : 'Cerrado'}
                   </Badge>
@@ -113,11 +128,11 @@ export const AcademicPeriodsSection: React.FC<AcademicPeriodsSectionProps> = ({
                     </Button>
                   )}
                 </div>
-              }
-            />
-          ))
+              </div>
+            ))}
+          </div>
         )}
-      </InsetGroup>
+      </Card>
 
       <PeriodActionSheets
         periodToClose={periodToClose}

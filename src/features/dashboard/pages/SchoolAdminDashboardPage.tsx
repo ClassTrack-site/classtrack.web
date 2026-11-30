@@ -1,186 +1,175 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Card, Badge, InsetGroup, InsetItem, Button } from '@/shared/components/ui';
-import {
-  Users,
-  GraduationCap,
-  School,
-  Calendar,
-  TrendingUp,
-  Loader2,
-  ArrowRight,
-  Bell,
-  CalendarRange,
-} from 'lucide-react';
+import { ChevronRight, Loader2 } from 'lucide-react';
+import { Badge, Button, Card, PageHeader, StatCard } from '@/shared/components/ui';
 import type { SessionItem } from '@/features/sessions';
 import { useSchoolAdminDashboard } from '../hooks/useSchoolAdminDashboard';
+import { SchoolCalendarPanel } from '../components/SchoolCalendarPanel';
 
-const getStatusBadge = (status: SessionItem['status']) => {
+function getSessionBadge(status: SessionItem['status']) {
   switch (status) {
     case 'completed':
       return <Badge variant="present">Completada</Badge>;
     case 'scheduled':
       return <Badge variant="sky">Programada</Badge>;
-    case 'cancelled':
-      return <Badge variant="absent">Cancelada</Badge>;
     case 'rescheduled':
       return <Badge variant="warning">Reprogramada</Badge>;
+    case 'cancelled':
+      return <Badge variant="absent">Cancelada</Badge>;
     default:
       return <Badge variant="neutral">{status}</Badge>;
   }
-};
+}
+
+function formatDateBanner(dateIso: string): string {
+  const parsed = new Date(`${dateIso}T12:00:00`);
+  if (Number.isNaN(parsed.getTime())) return dateIso;
+  const formatted = parsed.toLocaleDateString('es-CO', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+  return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+}
 
 export const SchoolAdminDashboardPage: React.FC = () => {
   const navigate = useNavigate();
-  const { stats, todaySessions, isLoading, error, loadDashboardData } = useSchoolAdminDashboard();
+  const { stats, todaySessions, upcomingEvents, isLoading, error, loadDashboardData } =
+    useSchoolAdminDashboard();
 
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[360px] gap-3">
-        <Loader2 className="h-8 w-8 text-primary animate-spin" />
-        <p className="text-xs font-semibold text-slate-500">Cargando métricas institucionales...</p>
+        <Loader2 className="h-7 w-7 text-primary animate-spin" />
+        <p className="text-xs font-medium text-text-secondary">
+          Cargando métricas institucionales...
+        </p>
       </div>
     );
   }
 
   if (error || !stats) {
     return (
-      <div className="p-6 text-center space-y-3 max-w-md mx-auto">
-        <p className="text-sm font-semibold text-rose-600">{error || 'Error al obtener datos'}</p>
+      <Card className="p-8 text-center space-y-3 max-w-md mx-auto">
+        <p className="text-sm font-medium text-danger">{error || 'Error al obtener datos'}</p>
         <Button size="sm" variant="secondary" onClick={() => void loadDashboardData()}>
           Reintentar
         </Button>
-      </div>
+      </Card>
     );
   }
 
   return (
-    <div className="space-y-5 max-w-2xl md:max-w-5xl mx-auto pb-12">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
-            Panel de Control Institucional
-          </h1>
-          <p className="text-xs text-slate-500 font-medium">
-            {stats.school.name} ({stats.school.code}) • Fecha: {stats.today.date}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            leftIcon={<CalendarRange className="h-4 w-4" />}
-            onClick={() => navigate('/sessions')}
-          >
-            Sesiones
+    <div className="space-y-7">
+      <PageHeader
+        eyebrow="RESUMEN"
+        title="Todo listo para un gran día."
+        subtitle={formatDateBanner(stats.today.date)}
+        action={
+          <Button variant="primary" onClick={() => navigate('/sessions')}>
+            Ver sesiones
           </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            leftIcon={<Bell className="h-4 w-4" />}
-            onClick={() => navigate('/notifications')}
-          >
-            Notificaciones
-          </Button>
-        </div>
+        }
+      />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          label="Estudiantes activos"
+          value={stats.counts.totalStudents}
+          caption={`Matriculados en ${stats.school.name}`}
+        />
+        <StatCard
+          label="Equipo docente"
+          value={stats.counts.totalTeachers}
+          caption="Docentes de la institución"
+        />
+        <StatCard
+          label="Grupos académicos"
+          value={stats.counts.totalGroups}
+          caption={`Distribuidos en ${stats.counts.totalClassrooms} aulas`}
+        />
+        <StatCard
+          highlighted
+          label="Asistencia semanal"
+          value={`${stats.weeklyAttendanceRate.percentage.toFixed(1).replace('.', ',')} %`}
+          caption={`${stats.today.completed}/${stats.today.totalSessions} sesiones completadas hoy`}
+        />
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Card className="p-4 space-y-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Estudiantes</span>
-            <div className="h-8 w-8 rounded-xl bg-sky-100 text-primary flex items-center justify-center">
-              <GraduationCap className="h-4 w-4" />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <Card className="lg:col-span-8 p-5 sm:p-6 space-y-4">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-[19px] font-semibold text-text-primary tracking-tight">
+                La operación de hoy
+              </h2>
+              <p className="text-[12px] text-text-secondary mt-1">
+                {stats.today.totalSessions}{' '}
+                {stats.today.totalSessions === 1 ? 'sesión programada' : 'sesiones programadas'} para
+                hoy
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/sessions')}
+              className="text-[12px] font-medium text-primary hover:underline shrink-0 cursor-pointer"
+            >
+              Ver agenda →
+            </button>
+          </div>
+
+          <div className="overflow-x-auto">
+            <div className="min-w-[540px]">
+              <div className="bg-surface-subtle rounded-[8px] px-3 py-2.5 grid grid-cols-12 text-[9px] font-semibold uppercase tracking-wider text-text-secondary">
+                <span className="col-span-3">HORA</span>
+                <span className="col-span-4">CLASE</span>
+                <span className="col-span-3">DOCENTE</span>
+                <span className="col-span-2">ESTADO</span>
+              </div>
+
+              {todaySessions.length === 0 ? (
+                <div className="py-10 text-center text-[13px] text-text-secondary">
+                  No hay sesiones programadas para hoy.
+                </div>
+              ) : (
+                <div className="divide-y divide-border">
+                  {todaySessions.map((session) => (
+                    <button
+                      key={session.id}
+                      type="button"
+                      onClick={() => navigate(`/sessions/${session.id}/attendance`)}
+                      className="w-full px-3 py-3.5 grid grid-cols-12 items-center gap-2 text-left hover:bg-primary-tint rounded-[8px] transition-colors cursor-pointer"
+                    >
+                      <span className="col-span-3 text-[12px] font-medium text-text-body tabular-nums">
+                        {session.startTime.slice(0, 5)}–{session.endTime.slice(0, 5)}
+                      </span>
+                      <div className="col-span-4 min-w-0">
+                        <p className="text-[13px] font-medium text-text-primary truncate">
+                          {session.subjectName}
+                        </p>
+                        <p className="text-[11px] text-text-secondary truncate mt-0.5">
+                          {session.groupName} · {session.classroomName}
+                        </p>
+                      </div>
+                      <span className="col-span-3 text-[12px] text-text-body truncate">
+                        {session.teacherFirstName} {session.teacherLastName}
+                      </span>
+                      <div className="col-span-2 flex items-center justify-between gap-2">
+                        {getSessionBadge(session.status)}
+                        <ChevronRight className="h-4 w-4 text-text-muted shrink-0" aria-hidden="true" />
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
-          <p className="text-2xl font-black text-slate-900">{stats.counts.totalStudents}</p>
-          <span className="text-[10px] text-emerald-600 font-bold">Activos en colegio</span>
         </Card>
 
-        <Card className="p-4 space-y-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Docentes</span>
-            <div className="h-8 w-8 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center">
-              <Users className="h-4 w-4" />
-            </div>
-          </div>
-          <p className="text-2xl font-black text-slate-900">{stats.counts.totalTeachers}</p>
-          <span className="text-[10px] text-slate-400">Activos en nómina</span>
-        </Card>
-
-        <Card className="p-4 space-y-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Grupos</span>
-            <div className="h-8 w-8 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">
-              <School className="h-4 w-4" />
-            </div>
-          </div>
-          <p className="text-2xl font-black text-slate-900">{stats.counts.totalGroups}</p>
-          <span className="text-[10px] text-slate-400">{stats.counts.totalClassrooms} Aulas activas</span>
-        </Card>
-
-        <Card className="p-4 space-y-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Asistencia Semanal</span>
-            <div className="h-8 w-8 rounded-xl bg-emerald-100 text-success flex items-center justify-center">
-              <TrendingUp className="h-4 w-4" />
-            </div>
-          </div>
-          <p className="text-2xl font-black text-slate-900">
-            {stats.weeklyAttendanceRate.percentage.toFixed(1)}%
-          </p>
-          <span className="text-[10px] text-emerald-600 font-bold">
-            {stats.weeklyAttendanceRate.totalRecords} registros ({stats.today.completed}/{stats.today.totalSessions} hoy)
-          </span>
-        </Card>
-      </div>
-
-      <div>
-        <div className="flex items-center justify-between px-2 mb-2">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-            Operación de Hoy ({stats.today.totalSessions}{' '}
-            {stats.today.totalSessions === 1 ? 'sesión' : 'sesiones'})
-          </h2>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => navigate('/sessions')}
-            rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
-          >
-            Gestionar Sesiones
-          </Button>
+        <div className="lg:col-span-4">
+          <SchoolCalendarPanel events={upcomingEvents} />
         </div>
-
-        {todaySessions.length === 0 ? (
-          <Card className="p-6 text-center text-xs text-slate-500">
-            No hay clases programadas para el día de hoy en el calendario escolar.
-          </Card>
-        ) : (
-          <InsetGroup>
-            {todaySessions.map((session) => (
-              <InsetItem
-                key={session.id}
-                title={`${session.subjectName} • ${session.groupName}`}
-                subtitle={`${session.startTime.slice(0, 5)} - ${session.endTime.slice(0, 5)} • ${session.classroomName} • Prof. ${session.teacherFirstName} ${session.teacherLastName}`}
-                icon={<Calendar className="h-4 w-4" />}
-                trailing={
-                  <div className="flex items-center gap-2">
-                    {getStatusBadge(session.status)}
-                    {session.status !== 'cancelled' && session.status !== 'rescheduled' && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => navigate(`/sessions/${session.id}/attendance`)}
-                      >
-                        Asistencia
-                      </Button>
-                    )}
-                  </div>
-                }
-              />
-            ))}
-          </InsetGroup>
-        )}
       </div>
     </div>
   );

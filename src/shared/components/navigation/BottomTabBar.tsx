@@ -26,7 +26,7 @@ export function BottomTabBar({
     <nav
       aria-label="Navegación principal móvil"
       className={cn(
-        'fixed bottom-0 left-0 right-0 z-40 ios-glass border-t border-black/[0.05] pb-safe sm:hidden',
+        'fixed bottom-0 left-0 right-0 z-40 ios-glass border-t border-border pb-safe md:hidden',
         className,
       )}
     >
@@ -39,32 +39,29 @@ export function BottomTabBar({
               type="button"
               aria-current={isActive ? 'page' : undefined}
               onClick={() => onChange(tab.id)}
-              className="relative flex flex-col items-center justify-center flex-1 h-full py-1 text-center transition-transform active:scale-90 cursor-pointer"
+              className="relative flex flex-col items-center justify-center flex-1 h-full py-1 text-center transition-transform active:scale-95 cursor-pointer"
             >
-              {/* Icon Container */}
               <div className="relative">
                 <span
                   className={cn(
-                    'transition-colors duration-200',
-                    isActive ? 'text-primary' : 'text-slate-400',
+                    'transition-colors duration-150',
+                    isActive ? 'text-primary' : 'text-text-muted',
                   )}
                 >
                   {isActive && tab.activeIcon ? tab.activeIcon : tab.icon}
                 </span>
 
-                {/* Badge */}
                 {tab.badge !== undefined && (
-                  <span className="absolute -top-1 -right-2 px-1.5 py-0.2 bg-danger text-white text-[9px] font-bold rounded-full min-w-4 text-center">
+                  <span className="absolute -top-1 -right-2 px-1.5 py-0.5 bg-danger text-white text-[9px] font-semibold rounded-full min-w-4 text-center">
                     {tab.badge}
                   </span>
                 )}
               </div>
 
-              {/* Label */}
               <span
                 className={cn(
-                  'text-[10px] tracking-tight mt-1 font-semibold transition-colors',
-                  isActive ? 'text-primary' : 'text-slate-400',
+                  'text-[10px] tracking-tight mt-1 transition-colors',
+                  isActive ? 'text-primary font-semibold' : 'text-text-secondary font-medium',
                 )}
               >
                 {tab.label}

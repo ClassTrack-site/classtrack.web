@@ -1,4 +1,12 @@
-export type ImportType = 'students' | 'teachers' | 'schedules';
+export type ImportType =
+  | 'students'
+  | 'teachers'
+  | 'schedules'
+  | 'groups'
+  | 'subjects'
+  | 'classrooms'
+  | 'periods'
+  | 'calendar';
 
 export interface ImportErrorItem {
   row: number;

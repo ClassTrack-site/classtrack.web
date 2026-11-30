@@ -1,25 +1,22 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  Card,
-  Badge,
-  Button,
-  InsetGroup,
-  InsetItem,
-  SegmentedControl,
-} from '@/shared/components/ui';
-import {
-  Calendar,
-  Clock,
-  ChevronRight,
-  CheckCircle2,
-  Loader2,
-  AlertCircle,
-} from 'lucide-react';
+import { Calendar, ChevronRight, Loader2, AlertCircle } from 'lucide-react';
+import { Badge, Button, Card, PageHeader } from '@/shared/components/ui';
+import { useAuth } from '@/shared/hooks/useAuth';
 import { useTeacherTodaySessions } from '../hooks/useTeacherTodaySessions';
+import { TeacherSessionHeroCard } from '../components/TeacherSessionHeroCard';
+import { TeacherSummaryPanel } from '../components/TeacherSummaryPanel';
+
+function getSessionTotalHours(startTime: string, endTime: string): number {
+  const [sh, sm] = startTime.split(':').map(Number);
+  const [eh, em] = endTime.split(':').map(Number);
+  if (Number.isNaN(sh) || Number.isNaN(eh)) return 0;
+  return Math.max(0, (eh * 60 + (em || 0) - (sh * 60 + (sm || 0))) / 60);
+}
 
 export const TeacherTodaySessionsPage: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const {
     activeProfile,
     rangeMode,
@@ -32,20 +29,32 @@ export const TeacherTodaySessionsPage: React.FC = () => {
     fetchSessions,
   } = useTeacherTodaySessions();
 
+  const totalHours =
+    Math.round(
+      sessions.reduce((acc, s) => acc + getSessionTotalHours(s.startTime, s.endTime), 0) * 10,
+    ) / 10;
+
+  const todayFormatted = new Date().toLocaleDateString('es-CO', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+  const dateCaption = todayFormatted.charAt(0).toUpperCase() + todayFormatted.slice(1);
+
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[300px] gap-3">
-        <Loader2 className="h-8 w-8 text-primary animate-spin" />
-        <p className="text-xs font-semibold text-slate-500">Cargando tus clases programadas...</p>
+        <Loader2 className="h-7 w-7 text-primary animate-spin" />
+        <p className="text-xs font-medium text-text-secondary">Cargando tus clases...</p>
       </div>
     );
   }
 
   if (error) {
     return (
-      <Card className="p-6 text-center space-y-3 max-w-md mx-auto">
-        <AlertCircle className="h-8 w-8 text-rose-500 mx-auto" />
-        <p className="text-sm font-semibold text-rose-600">{error}</p>
+      <Card className="p-8 text-center space-y-3 max-w-md mx-auto">
+        <AlertCircle className="h-8 w-8 text-danger mx-auto" />
+        <p className="text-sm font-medium text-danger">{error}</p>
         <Button size="sm" variant="secondary" onClick={() => void fetchSessions()}>
           Reintentar
         </Button>
@@ -54,154 +63,170 @@ export const TeacherTodaySessionsPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-5 max-w-xl md:max-w-3xl mx-auto pb-12">
-      <div className="flex items-center justify-between gap-3 px-1">
-        <div>
-          <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
-            {rangeMode === 'today' ? 'Mis Clases de Hoy' : 'Ventana Activa (Últimas 72h)'}
-          </h1>
-          <p className="text-xs text-slate-500 font-medium">
-            {new Date().toLocaleDateString('es-CO', {
-              weekday: 'long',
-              year: 'numeric',
-              month: 'long',
-              day: 'numeric',
-            })}
-          </p>
-        </div>
-        <Button variant="outline" size="sm" onClick={() => navigate('/sessions')}>
-          Ver Agenda
-        </Button>
-      </div>
-
-      <SegmentedControl
-        size="sm"
-        options={[
-          { value: 'today', label: 'Hoy' },
-          { value: 'window72h', label: 'Ventana 72 Horas' },
-        ]}
-        value={rangeMode}
-        onChange={(val) => setRangeMode(val as 'today' | 'window72h')}
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="MIS CLASES"
+        title={`Buenos días, ${user?.firstName || 'Docente'}.`}
+        subtitle={`${dateCaption} · Tu jornada, de un vistazo.`}
+        action={
+          <Button variant="primary" onClick={() => navigate('/sessions')}>
+            Ver mi agenda
+          </Button>
+        }
       />
 
-      {sessions.length === 0 ? (
-        <Card className="p-8 text-center space-y-2">
-          <Calendar className="h-10 w-10 text-slate-300 mx-auto" />
-          <h3 className="text-sm font-bold text-slate-800">
-            {rangeMode === 'today'
-              ? 'No tienes clases asignadas hoy'
-              : 'No hay sesiones en los últimos 3 días'}
-          </h3>
-          <p className="text-xs text-slate-500">
-            Puedes consultar tu horario semanal o la agenda completa de sesiones.
-          </p>
-          <div className="pt-2 flex justify-center gap-2">
-            <Button variant="secondary" size="sm" onClick={() => navigate('/schedules')}>
-              Mi Horario Semanal
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => navigate('/sessions')}>
-              Agenda de Sesiones
-            </Button>
-          </div>
-        </Card>
-      ) : (
-        <>
-          {activeSession && (
-            <Card glass className="border-sky-200/50 relative overflow-hidden">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant={activeSession.status === 'completed' ? 'present' : 'sky'} size="sm">
-                      {activeSession.status === 'completed' ? 'Asistencia Tomada' : 'Programada'}
-                    </Badge>
-                    <Badge variant="neutral" size="sm">{activeSession.classroomName}</Badge>
-                    {activeSession.substituteTeacherId === activeProfile?.userId && (
-                      <Badge variant="warning" size="sm">Suplencia Puntual</Badge>
-                    )}
-                  </div>
-                  <h2 className="text-base font-bold text-slate-900 mt-2">
-                    {activeSession.subjectName} • {activeSession.groupName}
-                  </h2>
-                  <div className="flex items-center gap-2 text-xs text-slate-500 mt-1">
-                    <Clock className="h-3.5 w-3.5 text-slate-400" />
-                    <span>
-                      {String(activeSession.date).slice(0, 10)} • {activeSession.startTime.slice(0, 5)} -{' '}
-                      {activeSession.endTime.slice(0, 5)}
-                    </span>
-                  </div>
-                  <div className="mt-3">
-                    <Badge variant="warning" size="sm" dot>
-                      Regla de 72h activa desde inicio de sesión
-                    </Badge>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-4 pt-3 border-t border-slate-100">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="lg:col-span-8 space-y-5">
+          {sessions.length === 0 ? (
+            <Card className="p-10 text-center space-y-3">
+              <Calendar className="h-9 w-9 text-text-muted mx-auto" />
+              <p className="text-[15px] font-semibold text-text-primary">
+                {rangeMode === 'today'
+                  ? 'No tienes clases asignadas hoy'
+                  : 'No hay sesiones en las últimas 72 horas'}
+              </p>
+              <div className="flex justify-center gap-2 pt-2">
                 <Button
-                  variant="primary"
-                  size="md"
-                  className="w-full font-bold"
-                  leftIcon={<CheckCircle2 className="h-4 w-4" />}
-                  onClick={() => navigate(`/sessions/${activeSession.id}/attendance`)}
+                  size="sm"
+                  variant={rangeMode === 'today' ? 'primary' : 'subtle'}
+                  onClick={() => setRangeMode('today')}
                 >
-                  Abrir Planilla de Asistencia
+                  Hoy
+                </Button>
+                <Button
+                  size="sm"
+                  variant={rangeMode === 'window72h' ? 'primary' : 'subtle'}
+                  onClick={() => setRangeMode('window72h')}
+                >
+                  Últimas 72 horas
                 </Button>
               </div>
             </Card>
-          )}
+          ) : (
+            <>
+              {activeSession && (
+                <TeacherSessionHeroCard
+                  session={activeSession}
+                  rangeMode={rangeMode}
+                  isSubstitute={activeSession.substituteTeacherId === activeProfile?.userId}
+                  onOpenAttendance={() => navigate(`/sessions/${activeSession.id}/attendance`)}
+                />
+              )}
 
-          {remainingSessions.length > 0 && (
-            <div className="pt-2">
-              <h2 className="px-2 mb-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
-                Otras Sesiones ({remainingSessions.length})
-              </h2>
+              <Card className="p-5 sm:p-6 space-y-4">
+                <div className="space-y-3">
+                  <h2 className="text-[19px] font-semibold text-text-primary tracking-tight">
+                    {activeSession ? 'El resto de tu jornada' : 'Tu jornada'}
+                  </h2>
 
-              <InsetGroup>
-                {remainingSessions.map((s) => {
-                  const isBlocked = s.status === 'cancelled' || s.status === 'rescheduled';
-                  return (
-                    <InsetItem
-                      key={s.id}
-                      clickable={!isBlocked}
-                      onClick={!isBlocked ? () => navigate(`/sessions/${s.id}/attendance`) : undefined}
-                      title={`${s.subjectName} • ${s.groupName}`}
-                      subtitle={`${String(s.date).slice(0, 10)} • ${s.startTime.slice(0, 5)} - ${s.endTime.slice(0, 5)} • ${s.classroomName}${s.substituteTeacherId === activeProfile?.userId ? ' • Suplencia' : ''}`}
-                      icon={<Calendar className="h-4 w-4" />}
-                      iconBg="bg-emerald-100 text-emerald-700"
-                      trailing={
-                        <div className="flex items-center gap-2">
-                          <Badge
-                            variant={
-                              s.status === 'completed'
-                                ? 'present'
-                                : s.status === 'cancelled'
-                                  ? 'absent'
-                                  : s.status === 'rescheduled'
-                                    ? 'warning'
-                                    : 'neutral'
-                            }
-                            size="sm"
-                          >
-                            {s.status === 'completed'
-                              ? 'Completada'
-                              : s.status === 'cancelled'
-                                ? 'Cancelada'
-                                : s.status === 'rescheduled'
-                                  ? 'Reprogramada'
-                                  : 'Programada'}
-                          </Badge>
-                          {!isBlocked && <ChevronRight className="h-4 w-4 text-slate-400" />}
-                        </div>
-                      }
-                    />
-                  );
-                })}
-              </InsetGroup>
-            </div>
+                  <div className="flex items-center gap-6 border-b border-border-subtle text-[12px]">
+                    <button
+                      type="button"
+                      onClick={() => setRangeMode('today')}
+                      className={`pb-2.5 -mb-px border-b-2 transition-colors cursor-pointer ${
+                        rangeMode === 'today'
+                          ? 'border-primary text-primary font-semibold'
+                          : 'border-transparent text-text-secondary hover:text-text-primary'
+                      }`}
+                    >
+                      Hoy
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRangeMode('window72h')}
+                      className={`pb-2.5 -mb-px border-b-2 transition-colors cursor-pointer ${
+                        rangeMode === 'window72h'
+                          ? 'border-primary text-primary font-semibold'
+                          : 'border-transparent text-text-secondary hover:text-text-primary'
+                      }`}
+                    >
+                      Últimas 72 horas
+                    </button>
+                  </div>
+                </div>
+
+                {remainingSessions.length === 0 ? (
+                  <p className="py-6 text-center text-[13px] text-text-secondary">
+                    No tienes clases adicionales en esta vista.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-border-subtle">
+                    {remainingSessions.map((ses) => {
+                      const isBlocked = ses.status === 'cancelled' || ses.status === 'rescheduled';
+                      const isSubstitute = ses.substituteTeacherId === activeProfile?.userId;
+                      return (
+                        <button
+                          key={ses.id}
+                          type="button"
+                          disabled={isBlocked}
+                          onClick={() => navigate(`/sessions/${ses.id}/attendance`)}
+                          className="w-full py-4 flex items-center justify-between gap-3 text-left hover:bg-surface-subtle/70 px-2 rounded-[10px] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-default"
+                        >
+                          <div className="flex items-center gap-5 sm:gap-8 min-w-0">
+                            <span className="text-[12px] font-medium text-text-body tabular-nums shrink-0 w-[86px]">
+                              {ses.startTime.slice(0, 5)}–{ses.endTime.slice(0, 5)}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="text-[14px] font-medium text-text-primary truncate">
+                                {ses.subjectName} · {ses.groupName}
+                              </p>
+                              <p className="text-[12px] text-text-secondary truncate mt-0.5">
+                                {ses.classroomName} · {String(ses.date).slice(0, 10)}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-3 shrink-0">
+                            {isSubstitute ? (
+                              <Badge variant="excused" size="sm">
+                                Suplencia
+                              </Badge>
+                            ) : (
+                              <Badge
+                                variant={
+                                  ses.status === 'completed'
+                                    ? 'present'
+                                    : ses.status === 'cancelled'
+                                      ? 'absent'
+                                      : ses.status === 'rescheduled'
+                                        ? 'warning'
+                                        : 'sky'
+                                }
+                                size="sm"
+                              >
+                                {ses.status === 'completed'
+                                  ? 'Completada'
+                                  : ses.status === 'cancelled'
+                                    ? 'Cancelada'
+                                    : ses.status === 'rescheduled'
+                                      ? 'Reprogramada'
+                                      : 'Programada'}
+                              </Badge>
+                            )}
+                            {!isBlocked && (
+                              <ChevronRight className="h-4 w-4 text-text-muted" aria-hidden="true" />
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </Card>
+            </>
           )}
-        </>
-      )}
+        </div>
+
+        <div className="lg:col-span-4">
+          <TeacherSummaryPanel
+            sessionCount={sessions.length}
+            totalHours={totalHours}
+            rangeMode={rangeMode}
+            timezoneLabel="America/Bogota"
+            onGoToSchedule={() => navigate('/schedules')}
+          />
+        </div>
+      </div>
     </div>
   );
 };

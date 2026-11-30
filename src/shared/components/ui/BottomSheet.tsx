@@ -9,6 +9,7 @@ interface BottomSheetProps {
   subtitle?: string;
   children: React.ReactNode;
   maxHeight?: string;
+  variant?: 'dialog' | 'drawer';
 }
 
 export function BottomSheet({
@@ -18,6 +19,7 @@ export function BottomSheet({
   subtitle,
   children,
   maxHeight = 'max-h-[88vh]',
+  variant = 'dialog',
 }: BottomSheetProps) {
   const titleId = useId();
 
@@ -45,56 +47,74 @@ export function BottomSheet({
 
   if (!isOpen) return null;
 
+  const isDrawer = variant === 'drawer';
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby={title ? titleId : undefined}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-ios-fade"
+      className={cn(
+        'fixed inset-0 z-50 flex animate-ios-fade',
+        isDrawer ? 'items-end sm:items-stretch sm:justify-end' : 'items-end sm:items-center justify-center p-0 sm:p-4',
+      )}
     >
-      {/* Backdrop with iOS Blur */}
       <div
         aria-hidden="true"
-        className="fixed inset-0 bg-black/35 backdrop-blur-sm transition-opacity duration-300"
+        className="fixed inset-0 bg-overlay backdrop-blur-[2px] transition-opacity duration-200"
         onClick={onClose}
       />
 
-      {/* Sheet Container */}
       <div
         className={cn(
-          'relative w-full max-w-lg bg-white rounded-t-[32px] sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden z-10 animate-ios-sheet sm:animate-ios-dialog',
-          maxHeight,
+          'relative w-full bg-surface shadow-2xl flex flex-col overflow-hidden z-10',
+          isDrawer
+            ? 'max-h-[92vh] sm:max-h-none sm:h-full sm:max-w-[540px] rounded-t-[24px] sm:rounded-none animate-ios-sheet sm:animate-ios-drawer'
+            : cn(
+                'max-w-lg rounded-t-[24px] sm:rounded-[24px] animate-ios-sheet sm:animate-ios-dialog',
+                maxHeight,
+              ),
         )}
       >
-        {/* iOS Drag Indicator Handle */}
-        <div className="pt-3 pb-1 flex justify-center sm:hidden shrink-0">
-          <div className="w-12 h-1.5 bg-slate-300 rounded-full" />
-        </div>
+        {!isDrawer && (
+          <div className="pt-3 pb-1 flex justify-center sm:hidden shrink-0">
+            <div className="w-10 h-1 bg-border-strong rounded-full" />
+          </div>
+        )}
 
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-3.5 border-b border-slate-100 shrink-0">
+        <div
+          className={cn(
+            'flex items-start justify-between gap-4 border-b border-border shrink-0',
+            isDrawer ? 'px-6 sm:px-8 pt-6 pb-5' : 'px-6 py-4',
+          )}
+        >
           <div className="min-w-0 pr-2">
             {title && (
-              <h3 id={titleId} className="text-base font-bold text-slate-900 truncate tracking-tight">
+              <h3
+                id={titleId}
+                className={cn(
+                  'font-semibold text-text-primary truncate tracking-tight',
+                  isDrawer ? 'text-[22px] sm:text-[26px] leading-tight' : 'text-lg',
+                )}
+              >
                 {title}
               </h3>
             )}
             {subtitle && (
-              <p className="text-xs text-slate-500 truncate mt-0.5">{subtitle}</p>
+              <p className="text-[13px] text-text-secondary truncate mt-1">{subtitle}</p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="h-8 w-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-800 flex items-center justify-center transition-colors cursor-pointer shrink-0 active:scale-95"
+            className="h-9 w-9 rounded-full bg-surface-subtle text-text-secondary hover:bg-surface-muted hover:text-text-primary flex items-center justify-center transition-colors cursor-pointer shrink-0 active:scale-95"
             aria-label="Cerrar"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Scrollable Content */}
-        <div className="p-6 overflow-y-auto pb-safe flex-1">
+        <div className={cn('overflow-y-auto pb-safe flex-1', isDrawer ? 'p-6 sm:p-8' : 'p-6')}>
           {children}
         </div>
       </div>

@@ -1,20 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Badge, Button, Card, InsetGroup, InsetItem } from '@/shared/components/ui';
-import {
-  Calendar,
-  CalendarPlus,
-  CheckCircle2,
-  AlertCircle,
-  Loader2,
-  ChevronLeft,
-  ChevronRight,
-} from 'lucide-react';
+import { Calendar, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import { Button, Card, PageHeader } from '@/shared/components/ui';
 import { useSessionsManagement } from '../hooks/useSessionsManagement';
-import { SESSION_BADGE } from '../constants/sessionBadges';
 import { SessionsFilterBar } from '../components/SessionsFilterBar';
+import { SessionsTableCard } from '../components/SessionsTableCard';
 import { GenerateSessionsSheet } from '../components/GenerateSessionsSheet';
 import { SessionDetailSheet } from '../components/SessionDetailSheet';
+import { SessionSidePanel } from '../components/SessionSidePanel';
 
 export const SessionsManagementPage: React.FC = () => {
   const navigate = useNavigate();
@@ -68,7 +61,6 @@ export const SessionsManagementPage: React.FC = () => {
     setCancelReason,
     substituteTeacherId,
     setSubstituteTeacherId,
-    loadSessions,
     openSessionModal,
     handleGenerateSessions,
     handleReschedule,
@@ -76,36 +68,57 @@ export const SessionsManagementPage: React.FC = () => {
     handleAssignSubstitute,
   } = useSessionsManagement();
 
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
+
+  const activeSideSession =
+    (selectedSession && sessions.find((s) => s.id === selectedSession.id) ? selectedSession : null) ||
+    sessions[0] ||
+    null;
+
+  const handleRowSelect = async (sessionId: string) => {
+    await openSessionModal(sessionId);
+    if (window.innerWidth < 1024) setIsDetailModalOpen(true);
+  };
+
+  const handleOpenPanelAction = async (action: 'reschedule' | 'substitute' | 'cancel') => {
+    if (!activeSideSession) return;
+    await openSessionModal(activeSideSession.id);
+    setActionTab(action);
+    setIsDetailModalOpen(true);
+  };
+
+  const activeSideSubstitute = activeSideSession?.substituteTeacherId
+    ? teachers.find((t) => t.id === activeSideSession.substituteTeacherId)
+    : undefined;
+  const activeSideSubstituteName = activeSideSubstitute
+    ? `${activeSideSubstitute.firstName} ${activeSideSubstitute.lastName}`
+    : undefined;
+
   return (
-    <div className="space-y-5 max-w-2xl md:max-w-5xl mx-auto pb-14">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
-            Agenda y Gestión de Sesiones
-          </h1>
-          <p className="text-xs text-slate-500 font-medium">
-            Proyección calendario, reprogramaciones, cancelaciones, suplencias y planillas
-          </p>
-        </div>
-        {isSchoolAdmin && (
-          <Button
-            variant="primary"
-            size="sm"
-            leftIcon={<CalendarPlus className="h-4 w-4" />}
-            onClick={() => {
-              setModalError(null);
-              setIsGenerateOpen(true);
-            }}
-          >
-            Generar Sesiones
-          </Button>
-        )}
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="SESIONES"
+        title="Cada clase, bajo control."
+        subtitle="Gestiona la agenda, las suplencias y los cambios de horario."
+        action={
+          isSchoolAdmin ? (
+            <Button
+              variant="primary"
+              onClick={() => {
+                setModalError(null);
+                setIsGenerateOpen(true);
+              }}
+            >
+              Generar sesiones
+            </Button>
+          ) : undefined
+        }
+      />
 
       {toastMsg && (
-        <Card className="p-3.5 bg-emerald-50 border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-          <span className="font-semibold">{toastMsg}</span>
+        <Card className="p-3.5 bg-success-soft border-success/20 text-success text-xs flex items-center gap-2">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span className="font-medium">{toastMsg}</span>
         </Card>
       )}
 
@@ -138,89 +151,55 @@ export const SessionsManagementPage: React.FC = () => {
         }}
         groups={groups}
         teachers={teachers}
-        onRefresh={() => void loadSessions()}
+        onClearFilters={() => {
+          setGroupId('');
+          setTeacherId('');
+          setStatusFilter('');
+          setPage(1);
+        }}
       />
 
       {error && (
-        <Card className="p-4 bg-rose-50 border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+        <Card className="p-4 bg-danger-soft text-danger text-xs flex items-center gap-2">
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{error}</span>
         </Card>
       )}
 
       {isLoading ? (
-        <div className="flex flex-col items-center justify-center min-h-[240px] gap-2">
-          <Loader2 className="h-8 w-8 text-primary animate-spin" />
-          <p className="text-xs text-slate-500 font-medium">Consultando sesiones de clase...</p>
-        </div>
+        <Card className="p-12 flex flex-col items-center justify-center gap-3">
+          <Loader2 className="h-7 w-7 text-primary animate-spin" />
+          <p className="text-xs text-text-secondary">Consultando sesiones de clase...</p>
+        </Card>
       ) : sessions.length === 0 ? (
-        <Card className="p-8 text-center space-y-2">
-          <Calendar className="h-8 w-8 text-slate-300 mx-auto" />
-          <p className="text-sm font-semibold text-slate-700">No hay sesiones para los filtros seleccionados</p>
-          {isSchoolAdmin && (
-            <p className="text-xs text-slate-400">
-              Usa &quot;Generar Sesiones&quot; para proyectar las clases desde los horarios activos.
-            </p>
-          )}
+        <Card className="p-12 text-center space-y-2">
+          <Calendar className="h-8 w-8 text-text-muted mx-auto" />
+          <p className="text-[14px] font-medium text-text-primary">
+            No hay sesiones para los filtros seleccionados
+          </p>
         </Card>
       ) : (
-        <>
-          <InsetGroup title={`Sesiones Encontradas (${meta?.total ?? sessions.length})`}>
-            {sessions.map((ses) => {
-              const badge = SESSION_BADGE[ses.status];
-              return (
-                <InsetItem
-                  key={ses.id}
-                  clickable
-                  onClick={() => void openSessionModal(ses.id)}
-                  title={`${ses.subjectName} • ${ses.groupName}`}
-                  subtitle={`${String(ses.date).slice(0, 10)} • ${ses.startTime.slice(0, 5)}-${ses.endTime.slice(0, 5)} • ${ses.classroomName} • Prof. ${ses.teacherFirstName} ${ses.teacherLastName}${ses.substituteTeacherId ? ' (Con Suplente)' : ''}`}
-                  icon={<Calendar className="h-4 w-4" />}
-                  trailing={
-                    <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
-                      <Badge variant={badge.variant} size="sm">{badge.label}</Badge>
-                      {ses.status !== 'cancelled' && ses.status !== 'rescheduled' && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => navigate(`/sessions/${ses.id}/attendance`)}
-                        >
-                          Asistencia
-                        </Button>
-                      )}
-                    </div>
-                  }
-                />
-              );
-            })}
-          </InsetGroup>
-
-          {meta && meta.totalPages > 1 && (
-            <div className="flex items-center justify-between px-2">
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={!meta.hasPrevPage}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                leftIcon={<ChevronLeft className="h-4 w-4" />}
-              >
-                Anterior
-              </Button>
-              <span className="text-xs font-semibold text-slate-500">
-                Página {meta.page} de {meta.totalPages}
-              </span>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={!meta.hasNextPage}
-                onClick={() => setPage((p) => p + 1)}
-                rightIcon={<ChevronRight className="h-4 w-4" />}
-              >
-                Siguiente
-              </Button>
-            </div>
-          )}
-        </>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="lg:col-span-8">
+            <SessionsTableCard
+              title={startDate === endDate ? startDate : `${startDate} – ${endDate}`}
+              sessions={sessions}
+              meta={meta}
+              selectedSessionId={activeSideSession?.id}
+              onSelectSession={(id) => void handleRowSelect(id)}
+              onPageChange={(p) => setPage(p)}
+            />
+          </div>
+          <div className="hidden lg:block lg:col-span-4">
+            <SessionSidePanel
+              session={activeSideSession}
+              substituteTeacherName={activeSideSubstituteName}
+              isSchoolAdmin={isSchoolAdmin}
+              onOpenAttendance={(id) => navigate(`/sessions/${id}/attendance`)}
+              onOpenAction={(act) => void handleOpenPanelAction(act)}
+            />
+          </div>
+        </div>
       )}
 
       <GenerateSessionsSheet
@@ -239,8 +218,11 @@ export const SessionsManagementPage: React.FC = () => {
       />
 
       <SessionDetailSheet
-        selectedSession={selectedSession}
-        onClose={() => setSelectedSession(null)}
+        selectedSession={isDetailModalOpen ? selectedSession : null}
+        onClose={() => {
+          setIsDetailModalOpen(false);
+          setSelectedSession(null);
+        }}
         isSchoolAdmin={isSchoolAdmin}
         actionTab={actionTab}
         onActionTabChange={setActionTab}
@@ -258,13 +240,22 @@ export const SessionsManagementPage: React.FC = () => {
         onResClassroomIdChange={setResClassroomId}
         resReason={resReason}
         onResReasonChange={setResReason}
-        onReschedule={handleReschedule}
+        onReschedule={async (e) => {
+          await handleReschedule(e);
+          setIsDetailModalOpen(false);
+        }}
         substituteTeacherId={substituteTeacherId}
         onSubstituteTeacherIdChange={setSubstituteTeacherId}
-        onAssignSubstitute={handleAssignSubstitute}
+        onAssignSubstitute={async (e) => {
+          await handleAssignSubstitute(e);
+          setIsDetailModalOpen(false);
+        }}
         cancelReason={cancelReason}
         onCancelReasonChange={setCancelReason}
-        onCancelSession={handleCancelSession}
+        onCancelSession={async (e) => {
+          await handleCancelSession(e);
+          setIsDetailModalOpen(false);
+        }}
         modalError={modalError}
         isSubmitting={isSubmitting}
       />

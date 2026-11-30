@@ -1,6 +1,6 @@
 import React from 'react';
-import { Badge, Button, InsetGroup, InsetItem } from '@/shared/components/ui';
-import { BookOpen, School, Building, Calendar, Edit3, Trash2 } from 'lucide-react';
+import { Edit3, Trash2 } from 'lucide-react';
+import { Badge, Button, Card } from '@/shared/components/ui';
 import type {
   AcademicGroup,
   AcademicPeriodItem,
@@ -9,6 +9,7 @@ import type {
   SubjectItem,
 } from '../interfaces/academic.types';
 import type { AcademicTab } from '../hooks/useAcademicStructure';
+import { AcademicGroupsTab } from './AcademicGroupsTab';
 import { AcademicPeriodsSection } from './AcademicPeriodsSection';
 
 interface AcademicCatalogTabsProps {
@@ -19,6 +20,8 @@ interface AcademicCatalogTabsProps {
   periods: AcademicPeriodItem[];
   calendar: CalendarEventItem[];
   onSelectGroup: (groupId: string) => void;
+  onGoToPeriods: () => void;
+  onOpenYearClose: () => void;
   onEditSubject: (subject: SubjectItem) => void;
   onEditClassroom: (classroom: ClassroomItem) => void;
   onEditEvent: (event: CalendarEventItem) => void;
@@ -35,6 +38,8 @@ export const AcademicCatalogTabs: React.FC<AcademicCatalogTabsProps> = ({
   periods,
   calendar,
   onSelectGroup,
+  onGoToPeriods,
+  onOpenYearClose,
   onEditSubject,
   onEditClassroom,
   onEditEvent,
@@ -44,45 +49,38 @@ export const AcademicCatalogTabs: React.FC<AcademicCatalogTabsProps> = ({
 }) => {
   if (tab === 'groups') {
     return (
-      <InsetGroup
-        title="Grupos Académicos Registrados"
-        footer="Toca un grupo para gestionar su director, asignaciones docentes, matrículas y traslados."
-      >
-        {groups.length === 0 ? (
-          <div className="p-6 text-center text-xs text-slate-500">
-            No hay grupos creados todavía.
-          </div>
-        ) : (
-          groups.map((g) => (
-            <InsetItem
-              key={g.id}
-              clickable
-              onClick={() => onSelectGroup(g.id)}
-              title={`${g.name} (${g.grade})`}
-              subtitle={`Director: ${g.directorFirstName ? `${g.directorFirstName} ${g.directorLastName}` : 'Sin asignar'} • ${g.studentCount} Estudiantes matriculados`}
-              icon={<School className="h-4 w-4" />}
-              trailing={<Badge variant="present">Año {g.schoolYear}</Badge>}
-            />
-          ))
-        )}
-      </InsetGroup>
+      <AcademicGroupsTab
+        groups={groups}
+        periods={periods}
+        onSelectGroup={onSelectGroup}
+        onGoToPeriods={onGoToPeriods}
+        onOpenYearClose={onOpenYearClose}
+      />
     );
   }
 
   if (tab === 'subjects') {
     return (
-      <InsetGroup title="Catálogo de Asignaturas">
+      <Card className="p-6 space-y-4">
+        <h2 className="text-[19px] font-semibold text-text-primary tracking-tight">
+          Materias ({subjects.length})
+        </h2>
         {subjects.length === 0 ? (
-          <div className="p-6 text-center text-xs text-slate-500">No hay materias registradas.</div>
+          <div className="py-10 text-center text-[13px] text-text-secondary">
+            No hay materias registradas.
+          </div>
         ) : (
-          subjects.map((s) => (
-            <InsetItem
-              key={s.id}
-              title={s.name}
-              subtitle={`Código: ${s.code}${s.description ? ` • ${s.description}` : ''}`}
-              icon={<BookOpen className="h-4 w-4" />}
-              trailing={
-                <div className="flex items-center gap-2">
+          <div className="divide-y divide-border">
+            {subjects.map((s) => (
+              <div key={s.id} className="py-3.5 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[14px] font-medium text-text-primary truncate">{s.name}</p>
+                  <p className="text-[12px] text-text-secondary truncate mt-0.5">
+                    Código: {s.code}
+                    {s.description ? ` · ${s.description}` : ''}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
                   <Badge variant={s.isActive ? 'present' : 'neutral'} size="sm">
                     {s.isActive ? 'Activa' : 'Inactiva'}
                   </Badge>
@@ -92,31 +90,38 @@ export const AcademicCatalogTabs: React.FC<AcademicCatalogTabsProps> = ({
                     aria-label={`Editar materia ${s.name}`}
                     onClick={() => onEditSubject(s)}
                   >
-                    <Edit3 className="h-3.5 w-3.5 text-slate-500" />
+                    <Edit3 className="h-3.5 w-3.5 text-text-secondary" />
                   </Button>
                 </div>
-              }
-            />
-          ))
+              </div>
+            ))}
+          </div>
         )}
-      </InsetGroup>
+      </Card>
     );
   }
 
   if (tab === 'classrooms') {
     return (
-      <InsetGroup title="Espacios Físicos y Aulas">
+      <Card className="p-6 space-y-4">
+        <h2 className="text-[19px] font-semibold text-text-primary tracking-tight">
+          Aulas y espacios ({classrooms.length})
+        </h2>
         {classrooms.length === 0 ? (
-          <div className="p-6 text-center text-xs text-slate-500">No hay aulas registradas.</div>
+          <div className="py-10 text-center text-[13px] text-text-secondary">
+            No hay aulas registradas.
+          </div>
         ) : (
-          classrooms.map((c) => (
-            <InsetItem
-              key={c.id}
-              title={c.name}
-              subtitle={`Capacidad: ${c.capacity} alumnos • Código: ${c.code}`}
-              icon={<Building className="h-4 w-4" />}
-              trailing={
-                <div className="flex items-center gap-2">
+          <div className="divide-y divide-border">
+            {classrooms.map((c) => (
+              <div key={c.id} className="py-3.5 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[14px] font-medium text-text-primary truncate">{c.name}</p>
+                  <p className="text-[12px] text-text-secondary truncate mt-0.5">
+                    Capacidad: {c.capacity} alumnos · Código: {c.code}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
                   <Badge variant={c.isActive ? 'present' : 'neutral'} size="sm">
                     {c.isActive ? 'Disponible' : 'Inactiva'}
                   </Badge>
@@ -126,14 +131,14 @@ export const AcademicCatalogTabs: React.FC<AcademicCatalogTabsProps> = ({
                     aria-label={`Editar aula ${c.name}`}
                     onClick={() => onEditClassroom(c)}
                   >
-                    <Edit3 className="h-3.5 w-3.5 text-slate-500" />
+                    <Edit3 className="h-3.5 w-3.5 text-text-secondary" />
                   </Button>
                 </div>
-              }
-            />
-          ))
+              </div>
+            ))}
+          </div>
         )}
-      </InsetGroup>
+      </Card>
     );
   }
 
@@ -148,20 +153,26 @@ export const AcademicCatalogTabs: React.FC<AcademicCatalogTabsProps> = ({
   }
 
   return (
-    <InsetGroup title="Eventos del Calendario Escolar">
+    <Card className="p-6 space-y-4">
+      <h2 className="text-[19px] font-semibold text-text-primary tracking-tight">
+        Calendario escolar ({calendar.length})
+      </h2>
       {calendar.length === 0 ? (
-        <div className="p-6 text-center text-xs text-slate-500">
+        <div className="py-10 text-center text-[13px] text-text-secondary">
           No hay eventos especiales programados.
         </div>
       ) : (
-        calendar.map((ev) => (
-          <InsetItem
-            key={ev.id}
-            title={ev.name}
-            subtitle={`${String(ev.startDate).slice(0, 10)} al ${String(ev.endDate).slice(0, 10)} • Tipo: ${ev.type}`}
-            icon={<Calendar className="h-4 w-4" />}
-            trailing={
-              <div className="flex items-center gap-1.5">
+        <div className="divide-y divide-border">
+          {calendar.map((ev) => (
+            <div key={ev.id} className="py-3.5 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[14px] font-medium text-text-primary truncate">{ev.name}</p>
+                <p className="text-[12px] text-text-secondary truncate mt-0.5">
+                  {String(ev.startDate).slice(0, 10)} al {String(ev.endDate).slice(0, 10)} · Tipo:{' '}
+                  {ev.type}
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
                 <Badge variant={ev.isNonTeachingDay ? 'warning' : 'neutral'} size="sm">
                   {ev.isNonTeachingDay ? 'No lectivo' : 'Lectivo'}
                 </Badge>
@@ -171,7 +182,7 @@ export const AcademicCatalogTabs: React.FC<AcademicCatalogTabsProps> = ({
                   aria-label={`Editar evento ${ev.name}`}
                   onClick={() => onEditEvent(ev)}
                 >
-                  <Edit3 className="h-3.5 w-3.5 text-slate-500" />
+                  <Edit3 className="h-3.5 w-3.5 text-text-secondary" />
                 </Button>
                 <Button
                   size="sm"
@@ -179,13 +190,13 @@ export const AcademicCatalogTabs: React.FC<AcademicCatalogTabsProps> = ({
                   aria-label={`Eliminar evento ${ev.name}`}
                   onClick={() => onDeleteEvent(ev)}
                 >
-                  <Trash2 className="h-3.5 w-3.5 text-rose-500" />
+                  <Trash2 className="h-3.5 w-3.5 text-danger" />
                 </Button>
               </div>
-            }
-          />
-        ))
+            </div>
+          ))}
+        </div>
       )}
-    </InsetGroup>
+    </Card>
   );
 };

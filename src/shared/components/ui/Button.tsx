@@ -3,8 +3,17 @@ import { cn } from '@/shared/utils/cn';
 import { Loader2 } from 'lucide-react';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'glass';
+  variant?:
+    | 'primary'
+    | 'secondary'
+    | 'subtle'
+    | 'outline'
+    | 'ghost'
+    | 'danger'
+    | 'danger-soft'
+    | 'glass';
   size?: 'sm' | 'md' | 'lg' | 'icon';
+  pill?: boolean;
   isLoading?: boolean;
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
@@ -16,6 +25,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       className,
       variant = 'primary',
       size = 'md',
+      pill = false,
       isLoading = false,
       leftIcon,
       rightIcon,
@@ -26,39 +36,42 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref,
   ) => {
     const baseStyles =
-      'inline-flex items-center justify-center font-medium transition-all duration-150 active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none disabled:active:scale-100 select-none cursor-pointer';
+      'inline-flex items-center justify-center font-medium transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none disabled:active:scale-100 select-none cursor-pointer';
 
-    const variants = {
-      primary:
-        'bg-primary hover:bg-primary-hover active:bg-primary-active text-white shadow-sm shadow-sky-500/20 font-semibold',
-      secondary:
-        'bg-primary-soft hover:bg-primary-soft-hover text-primary-text-on-soft font-semibold active:bg-sky-200',
+    const variants: Record<NonNullable<ButtonProps['variant']>, string> = {
+      primary: 'bg-primary hover:bg-primary-hover active:bg-primary-active text-on-primary',
+      secondary: 'bg-primary-soft hover:bg-primary-soft-hover text-primary-hover',
+      subtle: 'bg-surface-subtle hover:bg-surface-muted text-primary',
       outline:
-        'border border-slate-200/80 bg-white/70 hover:bg-white text-slate-700 active:bg-slate-100/80',
-      ghost:
-        'bg-transparent hover:bg-slate-100/70 text-slate-700 active:bg-slate-200/60',
-      danger:
-        'bg-danger hover:bg-red-700 active:bg-red-800 text-white shadow-sm shadow-red-500/20 font-semibold',
-      glass:
-        'ios-glass border border-white/60 text-slate-800 hover:bg-white/90 shadow-xs active:bg-white',
+        'bg-surface border border-border-control hover:bg-surface-subtle text-text-body',
+      ghost: 'bg-transparent hover:bg-surface-subtle text-text-body',
+      danger: 'bg-danger hover:bg-danger-vivid text-on-primary',
+      'danger-soft': 'bg-danger-soft hover:bg-danger-soft/80 text-danger',
+      glass: 'ios-glass border border-border-subtle text-text-primary hover:bg-surface',
     };
 
-    const sizes = {
-      sm: 'h-9 px-3.5 text-xs rounded-xl gap-1.5',
-      md: 'h-11 px-4 text-sm rounded-2xl gap-2',
-      lg: 'h-13 px-6 text-base rounded-2xl gap-2.5 font-semibold',
-      icon: 'h-10 w-10 p-0 rounded-2xl',
+    const sizes: Record<NonNullable<ButtonProps['size']>, string> = {
+      sm: 'h-9 px-3.5 text-xs rounded-[10px] gap-1.5',
+      md: 'h-10 px-4 text-[13px] rounded-[10px] gap-2',
+      lg: 'h-12 px-5 text-sm rounded-[12px] gap-2',
+      icon: 'h-9 w-9 p-0 rounded-[10px]',
     };
 
     return (
       <button
         ref={ref}
         disabled={disabled || isLoading}
-        className={cn(baseStyles, variants[variant], sizes[size], className)}
+        className={cn(
+          baseStyles,
+          variants[variant],
+          sizes[size],
+          pill && 'rounded-full',
+          className,
+        )}
         {...props}
       >
         {isLoading ? (
-          <Loader2 className="h-4 w-4 animate-spin text-current" />
+          <Loader2 className="h-4 w-4 animate-spin text-current" aria-hidden="true" />
         ) : (
           <>
             {leftIcon && <span className="inline-flex shrink-0">{leftIcon}</span>}

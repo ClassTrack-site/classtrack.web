@@ -50,33 +50,33 @@ export const ProfileSheet: React.FC<ProfileSheetProps> = ({
     <BottomSheet
       isOpen={isOpen}
       onClose={onClose}
-      title="Mi Perfil"
+      title="Mi perfil"
       subtitle={user?.email}
     >
-      <div className="space-y-4">
-        <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex items-center gap-3">
-          <div className="h-11 w-11 rounded-2xl bg-gradient-to-tr from-sky-500 to-sky-400 text-white font-bold flex items-center justify-center text-sm shadow-xs shadow-sky-500/20">
+      <div className="space-y-5">
+        <div className="p-4 bg-surface-subtle rounded-[14px] flex items-center gap-3.5">
+          <div className="h-11 w-11 rounded-[12px] bg-primary-soft text-primary-hover font-semibold flex items-center justify-center text-sm shrink-0">
             {user?.firstName?.charAt(0)}
             {user?.lastName?.charAt(0)}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold text-slate-900 truncate">
+            <p className="text-[14px] font-semibold text-text-primary truncate">
               {user?.firstName} {user?.lastName}
             </p>
-            <p className="text-xs text-slate-500 truncate">
+            <p className="text-xs text-text-secondary truncate mt-0.5">
               {activeProfile
-                ? `${activeProfile.role.toUpperCase()} • Doc: ${activeProfile.documentNumber || 'N/A'}`
-                : 'Super Administrador'}
+                ? `${activeProfile.role.toUpperCase()} · Doc: ${activeProfile.documentNumber || 'N/A'}`
+                : 'Superadministrador'}
             </p>
           </div>
         </div>
 
-        <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 space-y-2.5">
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
+        <div className="p-4 bg-surface-subtle rounded-[14px] space-y-3">
+          <div className="flex items-center gap-2 text-xs font-semibold text-text-primary">
             <KeyRound className="h-4 w-4 text-primary" />
-            <span>Cambiar Contraseña</span>
+            <span>Cambiar contraseña</span>
           </div>
-          <form onSubmit={handleChangePassword} className="space-y-2">
+          <form onSubmit={handleChangePassword} className="space-y-3">
             <Input
               type="password"
               aria-label="Contraseña actual"
@@ -97,7 +97,7 @@ export const ProfileSheet: React.FC<ProfileSheetProps> = ({
             {passwordStatus && (
               <p
                 className={`text-xs font-medium ${
-                  passwordStatus.type === 'ok' ? 'text-emerald-700' : 'text-rose-600'
+                  passwordStatus.type === 'ok' ? 'text-success' : 'text-danger'
                 }`}
               >
                 {passwordStatus.text}
@@ -110,16 +110,16 @@ export const ProfileSheet: React.FC<ProfileSheetProps> = ({
               className="w-full"
               isLoading={isChangingPassword}
             >
-              Actualizar Contraseña
+              Actualizar contraseña
             </Button>
           </form>
         </div>
 
-        <InsetGroup title="Opciones de Sesión">
+        <InsetGroup title="Opciones de sesión">
           <InsetItem
-            title="Cerrar Sesión"
+            title="Cerrar sesión"
             icon={<LogOut className="h-4 w-4" />}
-            iconBg="bg-rose-100 text-rose-600"
+            iconBg="bg-danger-soft text-danger"
             clickable
             onClick={() => {
               onClose();

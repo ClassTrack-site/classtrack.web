@@ -19,8 +19,8 @@ const INITIAL_CREATE_FORM: CreateUserPayload = {
   firstName: '',
   lastName: '',
   documentNumber: '',
-  documentType: 'CC',
-  role: 'teacher',
+  documentType: 'TI',
+  role: 'student',
   phone: '',
   address: '',
   guardianEmail: '',
@@ -28,7 +28,7 @@ const INITIAL_CREATE_FORM: CreateUserPayload = {
 };
 
 export function useUsersDirectory() {
-  const [roleFilter, setRoleFilter] = useState<TenantUserRole>('teacher');
+  const [roleFilter, setRoleFilter] = useState<TenantUserRole>('student');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('active');
   const [searchTerm, setSearchTerm] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');

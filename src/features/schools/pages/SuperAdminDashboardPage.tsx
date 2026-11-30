@@ -1,18 +1,10 @@
-import React from 'react';
-import { Card, Badge, Button, InsetGroup, InsetItem } from '@/shared/components/ui';
-import {
-  Building2,
-  Plus,
-  Loader2,
-  Activity,
-  Database,
-  RefreshCw,
-  ChevronLeft,
-  ChevronRight,
-} from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Loader2 } from 'lucide-react';
+import { Button, Card, PageHeader, StatCard } from '@/shared/components/ui';
 import { useSuperAdminDashboard } from '../hooks/useSuperAdminDashboard';
 import { CreateSchoolSheet } from '../components/CreateSchoolSheet';
 import { SchoolDetailSheet } from '../components/SchoolDetailSheet';
+import { SchoolsDirectoryTable } from '../components/SchoolsDirectoryTable';
 
 export const SuperAdminDashboardPage: React.FC = () => {
   const {
@@ -42,150 +34,88 @@ export const SuperAdminDashboardPage: React.FC = () => {
     handleCreateInitialAdmin,
   } = useSuperAdminDashboard();
 
-  const activeSchoolsCount = schools.filter((s) => s.isActive).length;
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const filteredSchools = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return schools;
+    return schools.filter(
+      (s) => s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q),
+    );
+  }, [schools, searchQuery]);
+
+  const totalSchools = meta?.total ?? schools.length;
+  const activeCount = schools.filter((s) => s.isActive).length;
 
   return (
-    <div className="space-y-5 max-w-2xl md:max-w-5xl mx-auto pb-12">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
-            Super Administrador SaaS
-          </h1>
-          <p className="text-xs text-slate-500 font-medium">
-            Aprovisionamiento multi-tenant, administrador inicial y salud de plataforma
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void fetchData()}
-            leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
-          >
-            Refrescar
-          </Button>
+    <div className="space-y-7">
+      <PageHeader
+        eyebrow="COLEGIOS"
+        title="Tu plataforma, en perspectiva."
+        subtitle="Administra las instituciones y el estado de ClassTrack."
+        action={
           <Button
             variant="primary"
-            size="sm"
-            leftIcon={<Plus className="h-4 w-4" />}
             onClick={() => {
               setSchoolFormError(null);
               setIsCreateOpen(true);
             }}
           >
-            Nuevo Colegio
+            Nuevo colegio
           </Button>
-        </div>
-      </div>
+        }
+      />
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <Card className="p-4 space-y-1">
-          <span className="text-xs font-semibold text-slate-500">Colegios Registrados</span>
-          <p className="text-2xl font-black text-slate-900">{meta?.total ?? schools.length}</p>
-          <span className="text-[10px] text-emerald-600 font-bold">
-            {schools.length > 0 ? `${activeSchoolsCount} activos en esta página` : 'Sin registros'}
-          </span>
-        </Card>
-
-        <Card className="p-4 space-y-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">PostgreSQL / Esquemas</span>
-            <Database className="h-4 w-4 text-primary" />
-          </div>
-          <p className="text-2xl font-black text-slate-900">
-            {health?.database.status === 'connected' ? `${health.database.latencyMs} ms` : 'N/D'}
-          </p>
-          <span className="text-[10px] text-slate-500 font-medium">
-            {health
-              ? `Estado: ${health.status.toUpperCase()} • ${health.environment}`
-              : 'Consultando /health/ready'}
-          </span>
-        </Card>
-
-        <Card className="p-4 space-y-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Integraciones &amp; Cron</span>
-            <Activity className="h-4 w-4 text-emerald-600" />
-          </div>
-          <p className="text-base font-extrabold text-slate-900 pt-1">
-            n8n: {health?.integrations.n8nConfigured ? 'Configurado' : 'Sin webhook'}
-          </p>
-          <span className="text-[10px] text-slate-500 font-medium">
-            Cron: {health?.cronWorker.cronEnabled ? health.cronWorker.lastStatus : 'Deshabilitado'} • RAM:{' '}
-            {health ? `${health.memory.heapUsedMb} MB` : 'N/D'}
-          </span>
-        </Card>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          label="Colegios registrados"
+          value={totalSchools}
+          caption="Instituciones en ClassTrack"
+        />
+        <StatCard
+          label="Colegios activos"
+          value={activeCount}
+          caption={`De los ${schools.length} en esta página`}
+        />
+        <StatCard
+          label="Base de datos"
+          value={health?.database.status === 'connected' ? `${health.database.latencyMs} ms` : 'N/D'}
+          caption="Latencia PostgreSQL"
+        />
+        <StatCard
+          highlighted
+          label="Entorno"
+          value={health?.environment === 'production' ? 'Producción' : health?.environment || 'Activo'}
+          caption={
+            health?.integrations.n8nConfigured
+              ? 'Servicios conectados · n8n listo'
+              : 'Servicios conectados'
+          }
+        />
       </div>
 
       {isLoading ? (
-        <div className="flex flex-col items-center justify-center min-h-[200px] gap-2">
-          <Loader2 className="h-8 w-8 text-primary animate-spin" />
-          <p className="text-xs text-slate-500 font-medium">Cargando colegios contratantes...</p>
-        </div>
+        <Card className="p-12 flex flex-col items-center justify-center gap-3">
+          <Loader2 className="h-7 w-7 text-primary animate-spin" />
+          <p className="text-xs text-text-secondary">Cargando colegios registrados...</p>
+        </Card>
       ) : error ? (
-        <Card className="p-6 text-center space-y-2">
-          <p className="text-sm text-rose-600 font-medium">{error}</p>
+        <Card className="p-8 text-center space-y-3">
+          <p className="text-sm text-danger font-medium">{error}</p>
           <Button size="sm" variant="secondary" onClick={() => void fetchData()}>
             Reintentar
           </Button>
         </Card>
       ) : (
-        <>
-          <InsetGroup
-            title="Colegios Contratantes"
-            footer="Toca cualquier colegio para ver detalles o registrar su Administrador Inicial (POST /schools/:id/initial-admin)."
-          >
-            {schools.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-500">
-                No hay colegios creados todavía.
-              </div>
-            ) : (
-              schools.map((school) => (
-                <InsetItem
-                  key={school.id}
-                  clickable
-                  onClick={() => void handleOpenSchoolDetail(school.id)}
-                  title={`${school.name} (${school.code})`}
-                  subtitle={`Slug: ${school.slug} • Esquema: ${school.schemaName} • Zona: ${school.timezone}${school.contactEmail ? ` • ${school.contactEmail}` : ''}`}
-                  icon={<Building2 className="h-4 w-4" />}
-                  trailing={
-                    <div className="flex items-center gap-2">
-                      <Badge variant={school.isActive ? 'present' : 'neutral'} size="sm">
-                        {school.isActive ? 'Activo' : 'Inactivo'}
-                      </Badge>
-                    </div>
-                  }
-                />
-              ))
-            )}
-          </InsetGroup>
-
-          {meta && meta.totalPages > 1 && (
-            <div className="flex items-center justify-between px-2">
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={!meta.hasPrevPage}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                leftIcon={<ChevronLeft className="h-4 w-4" />}
-              >
-                Anterior
-              </Button>
-              <span className="text-xs font-semibold text-slate-500">
-                Página {meta.page} de {meta.totalPages}
-              </span>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={!meta.hasNextPage}
-                onClick={() => setPage((p) => p + 1)}
-                rightIcon={<ChevronRight className="h-4 w-4" />}
-              >
-                Siguiente
-              </Button>
-            </div>
-          )}
-        </>
+        <SchoolsDirectoryTable
+          schools={filteredSchools}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          meta={meta}
+          totalSchools={totalSchools}
+          onSelectSchool={(id) => void handleOpenSchoolDetail(id)}
+          onPageChange={setPage}
+        />
       )}
 
       <CreateSchoolSheet

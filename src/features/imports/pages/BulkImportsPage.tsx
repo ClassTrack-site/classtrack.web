@@ -1,16 +1,20 @@
 import React from 'react';
-import { Card, Button, SegmentedControl } from '@/shared/components/ui';
-import {
-  Upload,
-  Download,
-  FileSpreadsheet,
-  AlertTriangle,
-  CheckCircle2,
-  Loader2,
-  FileCheck,
-} from 'lucide-react';
+import { Upload, Loader2, FileCheck } from 'lucide-react';
+import { Button, Card, PageHeader } from '@/shared/components/ui';
 import type { ImportType } from '../interfaces/imports.types';
 import { useBulkImports } from '../hooks/useBulkImports';
+import { ImportValidationPanel } from '../components/ImportValidationPanel';
+
+const IMPORT_OPTIONS: Array<{ value: ImportType; label: string; button: string }> = [
+  { value: 'subjects', label: 'Materias', button: 'Importar materias' },
+  { value: 'classrooms', label: 'Aulas', button: 'Importar aulas' },
+  { value: 'teachers', label: 'Docentes', button: 'Importar docentes' },
+  { value: 'groups', label: 'Grupos', button: 'Importar grupos' },
+  { value: 'students', label: 'Estudiantes', button: 'Importar estudiantes' },
+  { value: 'schedules', label: 'Horarios', button: 'Importar horarios' },
+  { value: 'periods', label: 'Periodos', button: 'Importar periodos' },
+  { value: 'calendar', label: 'Calendario', button: 'Importar calendario' },
+];
 
 export const BulkImportsPage: React.FC = () => {
   const {
@@ -27,63 +31,16 @@ export const BulkImportsPage: React.FC = () => {
     handleUpload,
   } = useBulkImports();
 
-  return (
-    <div className="space-y-5 max-w-2xl md:max-w-4xl mx-auto pb-12">
-      <div>
-        <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">Cargas Masivas</h1>
-        <p className="text-xs text-slate-500 font-medium">
-          Importación atómica por lotes en formato Excel (.xlsx)
-        </p>
-      </div>
+  const activeCopy = IMPORT_OPTIONS.find((opt) => opt.value === importType) ?? IMPORT_OPTIONS[0];
 
-      <SegmentedControl
-        options={[
-          { value: 'students', label: 'Estudiantes' },
-          { value: 'teachers', label: 'Docentes' },
-          { value: 'schedules', label: 'Horarios' },
-        ]}
-        value={importType}
-        onChange={(val) => handleImportTypeChange(val as ImportType)}
+  return (
+    <div className="space-y-7">
+      <PageHeader
+        eyebrow="IMPORTACIONES"
+        title="Menos trabajo repetitivo."
+        subtitle="Carga materias, aulas, docentes, grupos, estudiantes, horarios, periodos y calendario desde Excel."
       />
 
-      {/* Descarga de Plantilla Oficial */}
-      <Card className="p-4 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-2xl bg-emerald-100 text-success flex items-center justify-center shrink-0">
-            <FileSpreadsheet className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-sm font-bold text-slate-900">
-              Plantilla Oficial de{' '}
-              {importType === 'students'
-                ? 'Estudiantes'
-                : importType === 'teachers'
-                  ? 'Docentes'
-                  : 'Horarios'}
-            </p>
-            <p className="text-xs text-slate-500">
-              Incluye columnas obligatorias y fila de ejemplo para validación
-            </p>
-          </div>
-        </div>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => void downloadTemplate()}
-          disabled={isDownloading}
-          leftIcon={
-            isDownloading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Download className="h-4 w-4" />
-            )
-          }
-        >
-          {isDownloading ? 'Descargando...' : 'Descargar'}
-        </Button>
-      </Card>
-
-      {/* Input de archivo oculto */}
       <input
         type="file"
         aria-label="Seleccionar archivo Excel (.xlsx)"
@@ -93,98 +50,132 @@ export const BulkImportsPage: React.FC = () => {
         className="hidden"
       />
 
-      {/* Dropzone de Carga */}
-      <div className="border-2 border-dashed border-sky-300 bg-sky-50/40 rounded-3xl p-8 text-center space-y-3">
-        <div className="h-12 w-12 rounded-2xl bg-white shadow-xs text-primary mx-auto flex items-center justify-center">
-          {selectedFile ? (
-            <FileCheck className="h-6 w-6 text-emerald-600" />
-          ) : (
-            <Upload className="h-6 w-6" />
-          )}
-        </div>
-        <div>
-          <p className="text-sm font-bold text-slate-800">
-            {selectedFile ? selectedFile.name : 'Arrastra tu archivo Excel aquí o selecciónalo'}
-          </p>
-          <p className="text-xs text-slate-500 mt-0.5">
-            {selectedFile
-              ? `Tamaño: ${(selectedFile.size / 1024).toFixed(1)} KB`
-              : 'Soporta únicamente archivos con extensión .xlsx estructurados según la plantilla'}
-          </p>
-        </div>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <Card className="lg:col-span-7 p-6 space-y-6">
+          <div>
+            <h2 className="text-[19px] font-semibold text-text-primary tracking-tight">
+              Carga masiva
+            </h2>
+            <p className="text-[12px] text-text-secondary mt-1">
+              Elige qué información vas a importar.
+            </p>
+          </div>
 
-        <div className="flex justify-center gap-2 pt-2">
-          <Button
-            variant="secondary"
-            size="md"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={isUploading}
+          <div
+            role="tablist"
+            aria-label="Tipo de importación masiva"
+            className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-surface-control p-1 rounded-[12px]"
           >
-            {selectedFile ? 'Cambiar Archivo' : 'Seleccionar Archivo'}
-          </Button>
+            {IMPORT_OPTIONS.map((opt) => {
+              const active = opt.value === importType;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => handleImportTypeChange(opt.value)}
+                  className={`h-8 px-3 rounded-[9px] text-[12px] font-medium transition-all cursor-pointer truncate ${
+                    active
+                      ? 'bg-surface text-text-primary font-semibold shadow-control-active'
+                      : 'text-text-secondary hover:text-text-primary'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
 
-          {selectedFile && (
+          <div className="space-y-3">
+            <div className="flex items-start gap-4">
+              <span className="text-[12px] font-semibold text-primary tabular-nums mt-0.5">
+                01
+              </span>
+              <div className="space-y-2.5 flex-1">
+                <div>
+                  <p className="text-[14px] font-semibold text-text-primary">
+                    Prepara tu información
+                  </p>
+                  <p className="text-[12px] text-text-secondary mt-0.5">
+                    Usa la plantilla oficial de {activeCopy.label.toLowerCase()} para mantener el
+                    formato correcto.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="subtle"
+                  size="sm"
+                  onClick={() => void downloadTemplate()}
+                  isLoading={isDownloading}
+                >
+                  Descargar plantilla ↓
+                </Button>
+              </div>
+            </div>
+
+            <div className="h-px bg-border my-2" />
+
+            <div className="flex items-start gap-4 pt-1">
+              <span className="text-[12px] font-semibold text-primary tabular-nums mt-0.5">
+                02
+              </span>
+              <div className="space-y-3 flex-1">
+                <p className="text-[14px] font-semibold text-text-primary">Selecciona el archivo</p>
+
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isUploading}
+                  className="w-full rounded-[14px] border border-dashed border-primary-subtle-border bg-primary-tint/70 hover:bg-primary-tint p-6 flex items-center gap-4 text-left transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <div className="h-10 w-10 rounded-[10px] bg-surface flex items-center justify-center text-primary shrink-0">
+                    {selectedFile ? (
+                      <FileCheck className="h-5 w-5 text-success" aria-hidden="true" />
+                    ) : (
+                      <Upload className="h-5 w-5" aria-hidden="true" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[13px] font-medium text-text-primary truncate">
+                      {selectedFile ? selectedFile.name : 'Arrastra o selecciona un archivo Excel'}
+                    </p>
+                    <p className="text-[11px] text-text-secondary mt-0.5">
+                      {selectedFile
+                        ? `${(selectedFile.size / 1024).toFixed(1)} KB · Formato Excel (.xlsx)`
+                        : 'Solo archivos con extensión .xlsx válidos según plantilla'}
+                    </p>
+                  </div>
+                  <span className="text-[12px] font-medium text-primary shrink-0">
+                    {selectedFile ? 'Cambiar archivo' : 'Elegir archivo'}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2.5 pt-1">
             <Button
+              type="button"
               variant="primary"
-              size="md"
+              size="lg"
+              className="w-full"
+              disabled={!selectedFile || isUploading}
               onClick={() => void handleUpload()}
-              disabled={isUploading}
-              leftIcon={
-                isUploading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Upload className="h-4 w-4" />
-                )
-              }
+              leftIcon={isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : undefined}
             >
-              {isUploading ? 'Procesando en Servidor...' : 'Iniciar Importación'}
+              {isUploading ? 'Validando e importando...' : activeCopy.button}
             </Button>
-          )}
+            <p className="text-[11px] text-text-secondary">
+              Solo se aplican cambios si todo el archivo es válido.
+            </p>
+          </div>
+        </Card>
+
+        <div className="lg:col-span-5">
+          <ImportValidationPanel result={result} errorMsg={errorMsg} />
         </div>
       </div>
-
-      {/* Resultado Exitoso */}
-      {result && result.success && (
-        <Card className="p-4 bg-emerald-50 border-emerald-200 text-emerald-900 space-y-1">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
-            <h4 className="text-sm font-bold">¡Carga masiva completada con éxito!</h4>
-          </div>
-          <p className="text-xs text-emerald-700 pl-7">
-            {result.message ||
-              `Se procesaron exitosamente ${result.importedCount} de ${result.totalRows} registros.`}
-          </p>
-        </Card>
-      )}
-
-      {/* Resultado con Errores de Validación */}
-      {((result && !result.success) || errorMsg) && (
-        <Card className="p-5 bg-rose-50 border-rose-200 text-rose-900 space-y-3">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-rose-600 shrink-0" />
-            <h4 className="text-sm font-bold">Transacción Cancelada (Regla Todo o Nada)</h4>
-          </div>
-          <p className="text-xs text-rose-700">
-            {errorMsg ||
-              result?.message ||
-              'Se detectaron inconsistencias en el archivo. No se guardó ningún registro en la base de datos.'}
-          </p>
-
-          {result?.errors && result.errors.length > 0 && (
-            <div className="mt-3 bg-white/80 rounded-xl p-3 border border-rose-200 text-xs max-h-48 overflow-y-auto space-y-1.5">
-              <span className="font-bold text-rose-900 block mb-1">
-                Detalle de errores encontrados:
-              </span>
-              {result.errors.map((err, i) => (
-                <div key={`${err.row}-${i}`} className="flex items-start gap-2 text-rose-800">
-                  <span className="font-semibold text-rose-600 shrink-0">Fila {err.row}:</span>
-                  <span>{err.message}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
-      )}
     </div>
   );
 };

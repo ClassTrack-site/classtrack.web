@@ -3,6 +3,7 @@ import { useAuth } from '@/shared/hooks/useAuth';
 import {
   academicService,
   type AcademicGroup,
+  type CalendarEventItem,
   type ClassroomItem,
   type TeacherAssignmentItem,
 } from '@/features/academic';
@@ -25,7 +26,8 @@ export function useSchedulesMatrix() {
   const { activeProfile } = useAuth();
   const isSchoolAdmin = activeProfile?.role === 'school_admin';
 
-  const [dayNumber, setDayNumber] = useState<number>(1);
+  const todayDay = new Date().getDay();
+  const [dayNumber, setDayNumber] = useState<number>(todayDay >= 1 && todayDay <= 5 ? todayDay : 1);
   const [groupFilter, setGroupFilter] = useState('');
   const [classroomFilter, setClassroomFilter] = useState('');
   const [teacherFilter, setTeacherFilter] = useState('');
@@ -34,6 +36,7 @@ export function useSchedulesMatrix() {
   const [groups, setGroups] = useState<AcademicGroup[]>([]);
   const [classrooms, setClassrooms] = useState<ClassroomItem[]>([]);
   const [teachers, setTeachers] = useState<UserItem[]>([]);
+  const [calendarEvents, setCalendarEvents] = useState<CalendarEventItem[]>([]);
 
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -61,19 +64,21 @@ export function useSchedulesMatrix() {
   };
 
   const loadCatalogs = useCallback(async () => {
-    try {
-      const [grpRes, clsRes, tchRes] = await Promise.all([
-        academicService.getGroups({ page: 1, limit: 100 }).catch(() => null),
-        academicService.getClassrooms({ page: 1, limit: 100 }).catch(() => null),
-        isSchoolAdmin
-          ? usersService.getUsers({ role: 'teacher', isActive: true, page: 1, limit: 100 }).catch(() => null)
-          : Promise.resolve(null),
-      ]);
-      setGroups(grpRes?.data || []);
-      setClassrooms(clsRes?.data || []);
-      setTeachers(tchRes?.data || []);
-    } catch {
-      // Catálogos auxiliares opcionales
+    const [grpRes, clsRes, tchRes, calRes] = await Promise.all([
+      academicService.getGroups({ page: 1, limit: 100 }).catch(() => null),
+      academicService.getClassrooms({ page: 1, limit: 100 }).catch(() => null),
+      isSchoolAdmin
+        ? usersService.getUsers({ role: 'teacher', isActive: true, page: 1, limit: 100 }).catch(() => null)
+        : Promise.resolve(null),
+      academicService.getCalendar({ page: 1, limit: 50 }).catch(() => null),
+    ]);
+    const loadedGroups = grpRes?.data || [];
+    setGroups(loadedGroups);
+    setClassrooms(clsRes?.data || []);
+    setTeachers(tchRes?.data || []);
+    setCalendarEvents(calRes?.data || []);
+    if (loadedGroups.length > 0) {
+      setGroupFilter((prev) => prev || loadedGroups[0].id);
     }
   }, [isSchoolAdmin]);
 
@@ -82,7 +87,6 @@ export function useSchedulesMatrix() {
       setIsLoading(true);
       setError(null);
       const res = await schedulesService.getSchedules({
-        dayOfWeek: dayNumber,
         groupId: groupFilter || undefined,
         classroomId: classroomFilter || undefined,
         teacherId: teacherFilter || undefined,
@@ -95,7 +99,7 @@ export function useSchedulesMatrix() {
     } finally {
       setIsLoading(false);
     }
-  }, [dayNumber, groupFilter, classroomFilter, teacherFilter]);
+  }, [groupFilter, classroomFilter, teacherFilter]);
 
   useEffect(() => {
     let cancelled = false;
@@ -147,11 +151,8 @@ export function useSchedulesMatrix() {
       teacherAssignmentId: '',
       classroomId: classroomFilter || '',
     }));
-    if (groupFilter) {
-      void handleGroupChangeForCreate(groupFilter);
-    } else {
-      setGroupAssignments([]);
-    }
+    if (groupFilter) void handleGroupChangeForCreate(groupFilter);
+    else setGroupAssignments([]);
     setIsCreateOpen(true);
   };
 
@@ -204,6 +205,7 @@ export function useSchedulesMatrix() {
     groups,
     classrooms,
     teachers,
+    calendarEvents,
     isLoading,
     error,
     toastMsg,

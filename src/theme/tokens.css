@@ -1,38 +1,70 @@
 @theme {
   /* Typography */
-  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", sans-serif;
 
   /* Brand & Action Tokens */
-  --color-primary: #0EA5E9;
-  --color-primary-hover: #0284C7;
-  --color-primary-active: #0369A1;
-  --color-primary-soft: #E0F2FE;
-  --color-primary-soft-hover: #BAE6FD;
-  --color-on-primary: #FFFFFF;
+  --color-primary: #0071e3;
+  --color-primary-hover: #0063c7;
+  --color-primary-active: #0051a8;
+  --color-primary-soft: #ebf3ff;
+  --color-primary-soft-hover: #dfeafb;
+  --color-primary-tint: #f4f8ff;
+  --color-hero-soft: #e8f2ff;
+  --color-primary-subtle-border: #c9dcf6;
+  --color-on-primary: #ffffff;
+  --color-on-primary-soft: #e6f2ff;
+  --color-cta-subtext: #e3efff;
 
-  /* Surface & Text Tokens */
-  --color-background: #F2F2F7;
-  --color-surface: #FFFFFF;
-  --color-surface-subtle: #F8FAFC;
-  --color-text-primary: #0F172A;
-  --color-text-secondary: #64748B;
+  /* Surface & Chrome Tokens */
+  --color-background: #f5f6f8;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f5f5f7;
+  --color-surface-muted: #e9e9ee;
+  --color-sidebar: #eff0f4;
+  --color-nav-active: #dfeafb;
+  --color-input-surface: #fafafc;
+  --color-showcase-bg: #f0f5fc;
 
-  /* Status & Feedback Tokens */
-  --color-success: #16A34A;
-  --color-warning: #D97706;
-  --color-danger: #DC2626;
-  --color-danger-vivid: #E11D48;
-  --color-info: #2563EB;
+  /* Typography Ink Tokens */
+  --color-text-primary: #1d1d1f;
+  --color-text-secondary: #6e6e73;
+  --color-text-body: #515159;
+  --color-text-muted: #92929a;
+  --color-accent-ink: #153b65;
+  --color-accent-ink-muted: #3f6288;
+
+  /* Status & Subject Tokens */
+  --color-success: #217b50;
+  --color-success-soft: #eaf7ef;
+  --color-warning: #926014;
+  --color-warning-soft: #fff5e2;
+  --color-danger: #b14949;
+  --color-danger-vivid: #a14141;
+  --color-danger-soft: #fceeee;
+  --color-purple: #7053a2;
+  --color-purple-soft: #f1edfb;
+  --color-info: #0063c7;
+  --color-info-soft: #ebf3ff;
+
+  /* Subject Schedule Palette */
+  --color-subject-green: #23724a;
+  --color-subject-green-soft: #ecf7f1;
+  --color-subject-amber: #96611f;
+  --color-subject-amber-soft: #fff3e5;
 
   /* Borders, Overlays & Glass Tokens */
-  --color-border: rgba(0, 0, 0, 0.06);
-  --color-overlay: rgba(0, 0, 0, 0.35);
-  --color-focus-ring: rgba(14, 165, 233, 0.15);
-  --color-glass-surface: rgba(255, 255, 255, 0.84);
-  --color-hover-shadow-primary: rgba(14, 165, 233, 0.08);
+  --color-border: #ececf0;
+  --color-border-strong: #dedee5;
+  --color-border-subtle: #dadfe8;
+  --color-border-control: #e5e5ea;
+  --color-overlay: rgba(29, 29, 31, 0.35);
+  --color-focus-ring: rgba(0, 113, 227, 0.16);
+  --color-glass-surface: rgba(255, 255, 255, 0.88);
+  --color-hover-shadow-primary: rgba(23, 56, 93, 0.08);
   --color-hover-shadow-ambient: rgba(0, 0, 0, 0.03);
+  --color-showcase-shadow: rgba(23, 56, 93, 0.1);
 }
 
 @theme inline {
-  --color-primary-text-on-soft: var(--color-primary-active);
+  --color-primary-text-on-soft: var(--color-primary-hover);
 }
